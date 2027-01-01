@@ -92,6 +92,8 @@ pub struct IslandVisual {
     shape_size: Vector2,
     /// How long its animations take next to the usual ones.
     pace: f32,
+    /// What the glass holds: how clear it may be.
+    layer: super::Layer,
 }
 
 fn color(c: Rgba) -> Color {
@@ -289,6 +291,7 @@ impl IslandVisual {
             snap_content: false,
             shape_size: Vector2 { x: 0.0, y: 0.0 },
             pace: 1.0,
+            layer: super::Layer::default(),
         })
     }
 
@@ -314,6 +317,20 @@ impl IslandVisual {
             Some(at) => self.anchor.InsertVector3(&HSTRING::from("at"), at),
             None => Ok(()),
         }
+    }
+
+    /// What the glass holds from the next `set_theme` on; whether that changed.
+    pub fn set_layer(&mut self, layer: super::Layer) -> bool {
+        std::mem::replace(&mut self.layer, layer) != layer
+    }
+
+    /// The content may reach past the glass (the dock's growing icons). It is
+    /// drawn from the window's corner then.
+    pub fn content_past_glass(&self) -> Result<()> {
+        self.content.StopAnimation(&HSTRING::from("Offset"))?;
+        self.content.SetOffset(Vector3::default())?;
+        self.island.Children()?.Remove(&self.content)?;
+        self.root.Children()?.InsertAtTop(&self.content)
     }
 
     pub fn set_pace(&mut self, pace: f32) {
@@ -350,14 +367,14 @@ impl IslandVisual {
             // No blur behind (transparency effects off, or Windows 10): show
             // the desktop through a denser tint instead.
             Backdrop::Glass if !super::blur_behind() => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, t.chosen)))?.cast()?;
+                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t, self.layer, false)))?.cast()?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
                 self.tint.SetBrush(&tint)?;
                 self.shoulders.set_brushes(&tint, None)?;
             }
             Backdrop::Glass => {
                 let back: CompositionBrush = c.CreateHostBackdropBrush()?.cast()?;
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
+                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t, self.layer, true)))?.cast()?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(&tint)?;
                 self.shoulders.set_brushes(&back, Some(&tint))?;

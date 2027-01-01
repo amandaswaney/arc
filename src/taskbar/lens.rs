@@ -43,9 +43,105 @@ impl Lens {
     }
 }
 
+/// How much larger the icon right under the pointer gets on a dock whose
+/// icons push each other apart.
+pub const SPREAD: f32 = 1.6;
+/// How far that reaches, in icons to each side.
+const SPREAD_REACH: f32 = 3.0;
+
+/// 1 under the pointer, 0 from `d` = 1 on.
+fn falloff(d: f32) -> f32 {
+    let d = d.abs().min(1.0);
+    1.0 - 3.0 * d * d + 2.0 * d * d * d
+}
+
+/// Its integral from 0 to `u`.
+fn pushed(u: f32) -> f32 {
+    let d = u.abs().min(1.0);
+    (d - d * d * d + d * d * d * d / 2.0).copysign(u)
+}
+
+/// A dock as an elastic band, stretched around the pointer: icons there grow
+/// and push the others aside, and both its ends move out as far, so that it
+/// stays centred. Nothing ever overlaps or jumps, as each place follows from
+/// the pointer's alone. (The sums are Muelle's, MIT; see THIRD-PARTY.md.)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spread {
+    at: f32,
+    reach: f32,
+    strength: f32,
+    /// Keeps the middle where it is.
+    centre: f32,
+}
+
+impl Spread {
+    /// For a dock from `start` on, `len` long at rest, its icons `pitch` apart.
+    pub fn new(lens: &Lens, start: f32, len: f32, pitch: f32) -> Spread {
+        let mut s = Spread { at: lens.at.clamp(start, start + len.max(0.0)), reach: SPREAD_REACH * pitch.max(1.0), strength: (SPREAD - 1.0) * lens.eased(), centre: 0.0 };
+        s.centre = -(s.shift(start) + s.shift(start + len)) / 2.0;
+        s
+    }
+
+    /// The most either end moves out.
+    pub fn room(pitch: f32) -> f32 {
+        ((SPREAD - 1.0) * SPREAD_REACH * pitch / 2.0).ceil()
+    }
+
+    fn shift(&self, x: f32) -> f32 {
+        self.strength * self.reach * pushed((x - self.at) / self.reach) + self.centre
+    }
+
+    /// Where the point that rests at `x` is now.
+    pub fn place(&self, x: f32) -> f32 {
+        x + self.shift(x)
+    }
+
+    /// How large an icon that rests around `centre` is now.
+    pub fn scale(&self, centre: f32) -> f32 {
+        1.0 + self.strength * falloff((centre - self.at) / self.reach)
+    }
+
+    pub fn is_flat(&self) -> bool {
+        self.strength <= 0.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const PITCH: f32 = 58.0;
+
+    fn icons(at: f32, strength: f32) -> (Spread, Vec<(f32, f32)>) {
+        let s = Spread::new(&Lens { at, strength, on: true }, 100.0, 11.0 * PITCH + 20.0, PITCH);
+        let v = (0..11).map(|i| 110.0 + PITCH * (i as f32 + 0.5)).map(|c| (s.place(c), s.scale(c))).collect();
+        (s, v)
+    }
+
+    #[test]
+    fn spread_icons_never_overlap_and_the_dock_stays_centred() {
+        for at in (100..760).step_by(7) {
+            for strength in [0.3, 1.0] {
+                let (s, v) = icons(at as f32, strength);
+                for w in v.windows(2) {
+                    let gap = (w[1].0 - w[1].1 * 24.0) - (w[0].0 + w[0].1 * 24.0);
+                    assert!(gap > 5.0, "{at}: {gap}");
+                }
+                let (left, right) = (100.0 - s.place(100.0), s.place(758.0) - 758.0);
+                assert!((left - right).abs() < 0.01 && left >= 0.0 && left <= Spread::room(PITCH), "{at}: {left} {right}");
+            }
+        }
+    }
+
+    #[test]
+    fn at_rest_nothing_moves_and_under_the_pointer_it_is_largest() {
+        let (s, v) = icons(300.0, 0.0);
+        assert!(s.is_flat() && v.iter().all(|(_, k)| *k == 1.0));
+        assert_eq!(s.place(123.0), 123.0);
+        let centre = 110.0 + PITCH * 4.5;
+        assert!((icons(centre, 1.0).1[4].1 - SPREAD).abs() < 1e-4);
+        assert_eq!(icons(centre, 1.0).1[9].1, 1.0, "far ones stay as they are");
+    }
 
     #[test]
     fn the_icon_under_the_pointer_grows_most_and_far_ones_not_at_all() {

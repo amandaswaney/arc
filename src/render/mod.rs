@@ -14,8 +14,31 @@ use windows::core::w;
 
 use crate::config::Rgba;
 
-/// Tint opacity for glass when Windows draws no blur behind it.
-const GLASS_NO_BLUR_ALPHA: u8 = 0xAC;
+/// What a piece of glass holds, and so how dense it has to be at least.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Layer {
+    /// Icons: as clear as the theme has it.
+    Dock,
+    /// The closed notch: one short line of words.
+    Notch,
+    /// Menus, the open notch, Start: words to read.
+    #[default]
+    Panel,
+}
+
+impl Layer {
+    /// The least opacity of its tint, with Windows' blur behind it or without.
+    fn least(self, blur: bool) -> u8 {
+        match (self, blur) {
+            (Layer::Dock, true) => 0,
+            (Layer::Dock, false) => 0x40,
+            (Layer::Notch, true) => 0x4D,
+            (Layer::Notch, false) => 0x80,
+            (Layer::Panel, true) => 0x72,
+            (Layer::Panel, false) => 0xC8,
+        }
+    }
+}
 
 /// Windows' "Transparency effects" switch (Settings > Personalisation >
 /// Colours). When it is off, Windows draws every blur as a flat colour.
@@ -40,18 +63,29 @@ pub fn transparency_enabled() -> bool {
 /// transparency effects and Windows 11, which draws that blur; Windows 10
 /// draws none, whatever its settings say.
 pub fn blur_behind() -> bool {
-    blur_behind_on(transparency_enabled(), crate::winver::build())
+    blur_behind_on(transparency_enabled() && effects_drawn(), crate::winver::build())
+}
+
+/// Whether Windows draws its effects just now: not on energy saver, nor on a
+/// PC without the graphics for it. Asking for the blur then gives a solid,
+/// nearly black rectangle, whatever the tint over it.
+fn effects_drawn() -> bool {
+    if crate::launch::on_energy_saver() {
+        return false;
+    }
+    let asked = windows::UI::ViewManagement::UISettings::new().and_then(|s| s.AdvancedEffectsEnabled());
+    asked.unwrap_or(true)
 }
 
 fn blur_behind_on(transparency: bool, build: u32) -> bool {
     transparency && build >= crate::winver::WINDOWS_11
 }
 
-/// The glass tint to use. With Windows' transparency effects off there is no
-/// blur behind it, nor on Windows 10, so the tint gets denser to keep text
-/// readable, unless the user chose how dense it is.
-pub fn glass_tint(tint: Rgba, as_is: bool) -> Rgba {
-    if as_is { tint } else { Rgba(tint.0, tint.1, tint.2, tint.3.max(GLASS_NO_BLUR_ALPHA)) }
+/// The glass tint to use on `layer`. Without a blur it gets denser, to keep
+/// words readable, unless the user chose how dense it is.
+pub fn glass_tint(t: &crate::config::Theme, layer: Layer, blur: bool) -> Rgba {
+    let Rgba(r, g, b, a) = t.tint;
+    if t.chosen { t.tint } else { Rgba(r, g, b, a.max(layer.least(blur))) }
 }
 
 /// How far the island's tint leans towards the music's colour.
@@ -90,11 +124,18 @@ mod tests {
     }
 
     #[test]
-    fn tint_gets_denser_without_blur() {
-        let t = Rgba(0x1C, 0x1C, 0x1E, 0x99);
-        assert_eq!(glass_tint(t, true), t);
-        assert_eq!(glass_tint(t, false), Rgba(0x1C, 0x1C, 0x1E, GLASS_NO_BLUR_ALPHA));
-        assert_eq!(glass_tint(Rgba(1, 2, 3, 0xFF), false).3, 0xFF);
+    fn the_dock_is_the_clearest_and_all_get_denser_without_blur() {
+        let t = crate::config::Theme { tint: Rgba(9, 27, 35, 0x2E), ..Default::default() };
+        let a = |l, blur| glass_tint(&t, l, blur).3;
+        assert_eq!(a(Layer::Dock, true), 0x2E, "as the theme has it");
+        for blur in [true, false] {
+            assert!(a(Layer::Dock, blur) < a(Layer::Notch, blur) && a(Layer::Notch, blur) < a(Layer::Panel, blur));
+        }
+        for l in [Layer::Dock, Layer::Notch, Layer::Panel] {
+            assert!(a(l, false) > a(l, true), "{l:?}");
+        }
+        let own = crate::config::Theme { chosen: true, ..t.clone() };
+        assert_eq!(glass_tint(&own, Layer::Panel, false), own.tint, "the user's choice stays");
     }
 }
 pub mod picture;

@@ -78,7 +78,7 @@ pub(super) fn color(c: Rgba) -> windows::UI::Color {
 fn glass(t: &Theme, blur: bool) -> Rgba {
     match t.backdrop {
         Backdrop::Solid => t.tint,
-        Backdrop::Glass if blur => t.tint,
+        Backdrop::Glass if blur => super::glass_tint(t, super::Layer::Panel, true),
         Backdrop::Glass => Rgba(t.tint.0, t.tint.1, t.tint.2, t.tint.3.max(SOLID_ALPHA)),
     }
 }

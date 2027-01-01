@@ -47,6 +47,8 @@ pub const WM_APP_GPU_LOST: u32 = WM_APP + 16;
 pub const WM_APP_BIN: u32 = WM_APP + 17;
 /// Whether the Recycle Bin has anything in it (wParam).
 pub const WM_APP_BIN_FULL: u32 = WM_APP + 18;
+/// To the first bar: the genie's news (`taskbar/genie.rs`).
+pub const WM_APP_GENIE: u32 = WM_APP + 60;
 /// The Windows key or Win+S, for the dock's own Start or Search (wParam).
 pub const WM_APP_LAUNCHER: u32 = WM_APP + 19;
 /// For our own Alt+Tab: a `switcher::keys::Says` in wParam.
@@ -64,6 +66,10 @@ pub enum AppEvent {
     ConfigError(crate::config::ConfigError),
     /// Master volume changed (0..=1).
     Volume { level: f32, muted: bool, popup: bool },
+    /// An app's last window closed (its name, and what opens it again).
+    AppClosed { name: String, open: String },
+    /// Windows draws the glass's blur again, or no more.
+    GlassChanged,
     MicMuted(bool),
     CapsLock(bool),
     Brightness(u8),

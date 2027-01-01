@@ -21,6 +21,7 @@ mod bin;
 mod buttons;
 pub mod clock;
 mod drag;
+mod genie;
 pub mod drop;
 pub mod explorer;
 pub mod flyout;
@@ -76,7 +77,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::w;
 
 use crate::config::{BatteryOpens, Config, TaskbarCfg, Theme};
-use crate::events::{AppEvent, EventSender, WM_APP_FRAME, WM_APP_LAUNCHER, WM_APP_ANIM_DONE, WM_APP_APPBAR, WM_APP_BIN, WM_APP_BIN_FULL, WM_APP_NET, WM_APP_NUMBER, WM_APP_PINS, WM_APP_TASKS};
+use crate::events::{AppEvent, EventSender, WM_APP_FRAME, WM_APP_LAUNCHER, WM_APP_ANIM_DONE, WM_APP_APPBAR, WM_APP_BIN, WM_APP_BIN_FULL, WM_APP_GENIE, WM_APP_NET, WM_APP_NUMBER, WM_APP_PINS, WM_APP_TASKS};
 use windows::Win32::UI::Shell::ABN_POSCHANGED;
 use crate::layout::RectI;
 use crate::log;
@@ -133,6 +134,8 @@ const DEAD_MS: u32 = 1000;
 /// How many looks: a big app can take a few seconds to end.
 const DEAD_LOOKS: u32 = 4;
 const LOOK_MS: u32 = 500;
+/// A window that was there for less is a splash or a question, not worth opening again.
+const LASTED_MS: u64 = 8_000;
 const EXPLORER_MS: u32 = 500;
 const EXPLORER_LOOKS: u32 = 20;
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -174,6 +177,8 @@ fn same_bars(a: &TaskbarCfg, b: &TaskbarCfg) -> bool {
         && a.height_dip() == b.height_dip()
         && a.gap_dip() == b.gap_dip()
         && a.icon_scale() == b.icon_scale()
+        && a.own_icon() == b.own_icon()
+        && (a.own_icon().is_none() || a.zoom == b.zoom)
 }
 
 /// Work queued while the host was busy.
@@ -284,6 +289,11 @@ fn is_explorer_news(msg: u32, wp: WPARAM) -> bool {
 
 struct Host {
     mode: Mode,
+    genie: genie::Genie,
+    /// When each window that came since the start was first seen (ms).
+    born: HashMap<isize, u64>,
+    /// Whether the glass was last drawn with a blur behind it.
+    blur: bool,
     side: Side,
     /// Where Windows' bar was before it was hidden: later it can't be asked.
     windows_side: Option<Side>,
@@ -691,6 +701,9 @@ impl Host {
         let windows_side = explorer::windows_side();
         let mut h = Host {
             mode,
+            born: HashMap::new(),
+            genie: genie::Genie::default(),
+            blur: crate::render::blur_behind(),
             side: geometry::resolve_side(cfg.taskbar.edge, windows_side),
             windows_side,
             cfg: cfg.taskbar.clone(),
@@ -813,7 +826,7 @@ impl Host {
     fn place_tray(&self) {
         let primary = self.bars.iter().find(|b| b.monitor.primary).or(self.bars.first());
         if let (Some(t), Some(b)) = (&self.tray, primary) {
-            t.set_frame(b.rect);
+            t.set_frame(b.frame());
         }
     }
 
@@ -1302,6 +1315,7 @@ impl Host {
             SHELL_MSG.set(winwatch::start(HWND(f as *mut _)));
             pins::watch_windows_pins(f);
             net::watch(f);
+            self.genie.watch(self.cfg.genie.then_some(HWND(f as *mut _)));
             self.watching = first;
         }
         self.watch_numbers();
@@ -1357,6 +1371,7 @@ impl Host {
             }
         } else if next.step(self.cfg.speed.pace()).is_none() {
             // Still coming in, the timer paints it.
+            self.bars[i].follow_lens();
             self.bars[i].repaint(&self.dev, &self.text, &self.theme);
         }
     }
@@ -1366,7 +1381,7 @@ impl Host {
         match self.bars[i].lens.step(self.cfg.speed.pace()).filter(|_| out) {
             Some(l) => {
                 self.bars[i].lens = l;
-                // Zoom changes the drawing inside each button, never its bounds.
+                self.bars[i].follow_lens();
                 self.bars[i].repaint(&self.dev, &self.text, &self.theme);
             }
             None => unsafe {
@@ -1395,7 +1410,11 @@ impl Host {
                 self.look_again();
             }
             Some(ShellEvent::Redraw(w)) => self.on_window(w),
-            Some(ShellEvent::Destroyed(w)) => self.update_tasks(|t| t.remove(w)),
+            Some(ShellEvent::Destroyed(w)) => {
+                self.offer_again(w);
+                self.genie_forgets(w);
+                self.update_tasks(|t| t.remove(w));
+            }
             // Our own dock, menus and flyouts coming forward change nothing.
             Some(ShellEvent::Activated(Some(h))) if self.is_ours(h) => {}
             Some(ShellEvent::Activated(w)) => {
@@ -1433,6 +1452,29 @@ impl Host {
         }
     }
 
+    /// Window `w` is gone. Was it the last of an app that was in use, the
+    /// notch offers to open it again.
+    fn offer_again(&mut self, w: isize) {
+        let now = buttons::now_ms();
+        let since = self.born.remove(&w);
+        let Some(g) = self.tasks.group_of(w).map(|g| self.tasks.groups()[g].clone()) else { return };
+        let lasted = since.is_none_or(|t| now.saturating_sub(t) >= LASTED_MS);
+        if g.windows != [w] || !lasted {
+            return;
+        }
+        let Some(t) = self.tasks.window(w).cloned() else { return };
+        let exe = t.exe.to_lowercase();
+        // Apps from the Store open by their id, the others by their program.
+        let store = exe.is_empty() || exe.contains("\\windowsapps\\") || exe.ends_with("applicationframehost.exe");
+        let open = match t.aumid.filter(|a| store && crate::taskbar::pins::valid_app_id(a)) {
+            Some(id) => format!("shell:AppsFolder\\{id}"),
+            None if !store && !std::env::current_exe().is_ok_and(|p| p.as_os_str().eq_ignore_ascii_case(&t.exe)) => t.exe,
+            None => return,
+        };
+        let name = self.group_name(&g);
+        let _ = self.tx.send(AppEvent::AppClosed { name, open });
+    }
+
     /// Reads the window `e` tells of when it has no button yet.
     fn read_if_new(&mut self, e: &ShellEvent) {
         if let Some(w) = unheard_of(e, |h| self.tasks.window(h).is_some()) {
@@ -1443,6 +1485,9 @@ impl Host {
     /// Re-reads one window: it gains, keeps or loses its button.
     fn on_window(&mut self, w: isize) {
         let task = winwatch::task(HWND(w as *mut _));
+        if task.is_some() {
+            self.born.entry(w).or_insert_with(buttons::now_ms);
+        }
         self.update_tasks(|t| match task {
             Some(tw) => t.upsert(tw),
             None => t.remove(w),
@@ -1532,6 +1577,8 @@ impl Host {
             WM_APP_LAUNCHER => self.on_launcher_key(launcher_of(wp)),
             WM_APP_PINS => self.on_windows_pins(),
             WM_APP_NET => self.on_net_changed(),
+            WM_APP_GENIE => self.on_genie(wp.0, lp.0),
+            WM_TIMER if wp.0 == genie::TIMER_GENIE => self.on_genie_timer(hwnd),
             WM_APP_BIN => self.on_bin_news(),
             WM_APP_BIN_FULL => self.on_bin_full(wp.0 != 0),
             WM_TIMER if wp.0 == TIMER_BIN => self.on_bin_timer(hwnd),
@@ -1590,7 +1637,9 @@ impl Host {
                 // Whatever the pointer is over, its leaving is heard (a part
                 // also asks for the hover; this leaves that be).
                 track_leave(self.bars[i].hwnd, TME_LEAVE);
-                self.move_lens(i, Some(if self.side.is_vertical() { y } else { x }));
+                // Above the glass and beside the icons it isn't on the dock.
+                let over = self.bars[i].is_over(x, y);
+                self.move_lens(i, over.then_some(if self.side.is_vertical() { y } else { x }));
                 if wp.0 & MK_LBUTTON.0 as usize == 0 {
                     self.press = None;
                 } else if self.on_drag(i, x, y) {
@@ -1667,7 +1716,15 @@ impl Host {
             WM_TIMER if wp.0 == TIMER_REST => self.on_rest_timer(),
             WM_APP_ANIM_DONE => self.on_anim_done(hwnd.0 as isize),
             WM_APP_TASKS => self.on_window(wp.0 as isize),
-            WM_POWERBROADCAST if wp.0 as u32 == PBT_POWERSETTINGCHANGE => self.refresh_battery(),
+            WM_POWERBROADCAST if wp.0 as u32 == PBT_POWERSETTINGCHANGE => {
+                self.refresh_battery();
+                // Energy saver takes the blur away, and gives it back.
+                if self.blur != crate::render::blur_behind() {
+                    self.blur = !self.blur;
+                    self.set_theme(&self.theme.clone());
+                    let _ = self.tx.send(AppEvent::GlassChanged);
+                }
+            }
 
             _ => return None,
         }
@@ -1830,6 +1887,7 @@ impl Drop for Host {
         self.peek = None;
         self.flyout = None;
         self.fading.clear();
+        self.genie = genie::Genie::default();
         self.unwatch_power();
         self.bin_watch = None;
         if let Some(w) = self.watching.take() {

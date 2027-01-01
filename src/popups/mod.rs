@@ -35,6 +35,12 @@ pub enum PopupKind {
     /// Asks once for a rating in the Store, or a star on GitHub; a click opens
     /// the page for it (`rating.rs`).
     Rate,
+    /// An app closed: a click opens it again.
+    Closed { name: String, open: String },
+    /// Windows went back to a screen that is there again; a click undoes it.
+    PutBack { windows: usize },
+    /// The word a character brought, with its meaning.
+    Word(crate::words::Word),
     /// Something the Tools tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
 }
@@ -43,12 +49,17 @@ const ERROR_MS: u64 = 5000;
 const TIMER_MS: u64 = 8000;
 const REMINDER_MS: u64 = 12_000;
 const LONG_MS: u64 = 3000;
+/// Something to click on.
+const ACTION_MS: u64 = 6000;
+const WORD_MS: u64 = 9000;
 
 impl PopupKind {
     /// How long this kind shows; `configured` is `popups.duration_ms`.
     fn duration(&self, configured: u64) -> u64 {
         match self {
             PopupKind::Error(_) => ERROR_MS,
+            PopupKind::Closed { .. } | PopupKind::PutBack { .. } => ACTION_MS,
+            PopupKind::Word(_) => WORD_MS,
             PopupKind::Timer { .. } => TIMER_MS,
             PopupKind::Reminder { .. } | PopupKind::Rate => REMINDER_MS,
             PopupKind::Bluetooth { .. } | PopupKind::BluetoothGone { .. } | PopupKind::Wifi { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
@@ -60,6 +71,8 @@ impl PopupKind {
     pub fn size(&self) -> SizeClass {
         match self {
             PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) | PopupKind::Caps(_) => SizeClass::Level,
+            PopupKind::Closed { .. } | PopupKind::PutBack { .. } => SizeClass::Action,
+            PopupKind::Word(_) => SizeClass::Word,
             PopupKind::Bluetooth { .. } | PopupKind::BluetoothGone { .. } | PopupKind::Wifi { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Rate | PopupKind::Note { .. } => {
                 SizeClass::Popup
             },
@@ -218,6 +231,10 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
             let ask = if crate::store::STORE { tr("Click here to rate it in the Microsoft Store") } else { tr("Click here to give it a star on GitHub") };
             ('\u{E734}', tr("Do you like Arc?").into(), ask.into(), None)
         }
+        PopupKind::Closed { name, .. } => ('\u{E7A7}', trf("Closed {}", &[name]), tr("Reopen").into(), None),
+        PopupKind::PutBack { windows: 1 } => ('\u{E7F4}', tr("1 window put back").into(), tr("Undo").into(), None),
+        PopupKind::PutBack { windows } => ('\u{E7F4}', trf("{} windows put back", &[windows]), tr("Undo").into(), None),
+        PopupKind::Word(w) => (' ', w.word.clone(), w.meaning.clone(), None),
         PopupKind::Note { glyph, title, detail } => (*glyph, title.clone(), detail.clone(), None),
     };
     let muted = matches!(k, PopupKind::Volume { muted: true, .. });
@@ -244,11 +261,39 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
     }
 }
 
+/// What happened, and the word to click on for the way back.
+fn draw_action(p: &mut Painter, r: RectF, c: &PopupContent) {
+    let theme = p.theme.clone();
+    p.icon(c.glyph, RectF { x: r.x + 14.0, y: r.y, w: 20.0, h: r.h }, 15.0, theme.text);
+    let st = TextStyle { size: 13.0, weight: 600, color: theme.accent, align: Align::Right, ..TextStyle::default() };
+    let right = r.x + r.w - 18.0;
+    let w = (p.text_width(&c.detail, &st).ceil() + 2.0).min(r.w / 2.0);
+    p.text(&c.detail, RectF { x: right - w, y: r.y, w, h: r.h }, &st);
+    let x = r.x + 44.0;
+    p.text(&c.title, RectF { x, y: r.y, w: (right - w - 12.0 - x).max(0.0), h: r.h }, &TextStyle { weight: 400, color: theme.text, align: Align::Left, ..st });
+}
+
+/// The word, its meaning, and how it is used.
+fn draw_word(p: &mut Painter, r: RectF, w: &crate::words::Word) {
+    let theme = p.theme.clone();
+    let (x, wide) = (r.x + 20.0, r.w - 40.0);
+    let st = |size, weight, color| TextStyle { size, weight, color, ..TextStyle::default() };
+    p.text(&w.word, RectF { x, y: r.y + 10.0, w: wide, h: 26.0 }, &st(18.0, 600, theme.text));
+    p.text(&w.meaning, RectF { x, y: r.y + 36.0, w: wide, h: 20.0 }, &st(13.0, 400, theme.subtext));
+    if !w.example.is_empty() {
+        p.round_rect(RectF { x, y: r.y + 62.0, w: wide, h: 1.0 }, 0.5, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x40));
+        p.text(&w.example, RectF { x, y: r.y + 68.0, w: wide, h: 44.0 }, &TextStyle { ellipsis: false, ..st(13.0, 400, theme.text) });
+    }
+}
+
 /// Draws a popup filling `r` (the island at the popup's size).
 pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind) {
     let c = popup_content(k);
-    if k.size() == SizeClass::Level {
-        return draw_small(p, r, &c);
+    match k {
+        PopupKind::Word(w) => return draw_word(p, r, w),
+        PopupKind::Closed { .. } | PopupKind::PutBack { .. } => return draw_action(p, r, &c),
+        _ if k.size() == SizeClass::Level => return draw_small(p, r, &c),
+        _ => {}
     }
     let theme = p.theme.clone();
     let accent = if matches!(k, PopupKind::Error(_)) { Rgba(0xFF, 0x6B, 0x6B, 0xFF) } else { theme.accent };

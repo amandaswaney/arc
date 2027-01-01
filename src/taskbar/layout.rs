@@ -99,6 +99,8 @@ pub struct Contents {
     pub desktop: bool,
     pub status_order: [StatusItem; 8],
     pub compact_status_icons: bool,
+    /// How much larger than usual the status items are; 0: as the apps' buttons.
+    pub status_scale: f32,
 }
 
 impl Contents {
@@ -108,6 +110,7 @@ impl Contents {
         quick: false, battery: false, clock: false, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
         compact_status_icons: false,
+        status_scale: 0.0,
     };
 }
 
@@ -120,10 +123,10 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, bin, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, status_order, compact_status_icons } = contents;
+    let Contents { no_start, search, tasks, bin, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, status_order, compact_status_icons, status_scale } = contents;
     // The status area grows with the apps' icons, so the tray and the rest
     // stay in the same proportion to them.
-    let k = button / BUTTON_W;
+    let k = if status_scale > 0.0 { status_scale } else { button / BUTTON_W };
     let (chevron_w, tray_w) = if compact_status_icons { (COMPACT_CHEVRON_W, COMPACT_TRAY_W) } else { (CHEVRON_W, TRAY_W) };
     let (chevron_w, tray_w) = (chevron_w * k, tray_w * k);
     let cell = |at: f32, size: f32| {

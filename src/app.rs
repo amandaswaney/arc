@@ -112,6 +112,8 @@ const TIMER_REVEAL: usize = 19;
 /// The next character comes, and the one that is there goes.
 const TIMER_VISIT: usize = 21;
 const TIMER_VISIT_ENDS: usize = 22;
+const TIMER_WORD_ENDS: usize = 23;
+const TIMER_SCREENS: usize = 24;
 /// config.toml couldn't be read: another look soon, as Windows says nothing
 /// when it can be.
 const TIMER_CONFIG: usize = 20;
@@ -277,6 +279,10 @@ pub struct App {
     taskbar_created: u32,
     /// A character is on the notch: which.
     visitor: Option<usize>,
+    /// The word the last one brought, while it shows.
+    word: Option<crate::words::Word>,
+    /// Where the windows were with each set of screens.
+    memory: crate::remember::Memory,
     last_visitor: Option<usize>,
     visits: usize,
     visits_on: bool,
@@ -533,6 +539,14 @@ fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: C
     }
 }
 
+/// The word a character left, in the clock's place, as large as it fits.
+fn draw_word(p: &mut Painter, area: RectF, word: &str, theme: &crate::config::Theme) {
+    let st = TextStyle { size: IDLE_TEXT, weight: 600, color: theme.text, align: crate::ui::painter::Align::Center, ..TextStyle::default() };
+    let room = area.w - 2.0 * IDLE_PAD;
+    let k = (room / p.text_width(word, &st).max(1.0)).min(1.0);
+    p.text(word, area, &TextStyle { size: IDLE_TEXT * k, ..st });
+}
+
 /// How the closed clock fits in `w`: the text's scale, and whether the day
 /// still shows. `tw` and `dw` are the time's and day's widths at full size.
 fn idle_fit(w: f32, tw: f32, dw: f32, mark: f32) -> (f32, bool) {
@@ -601,7 +615,7 @@ fn app_of_popup(popup: Option<&PopupKind>) -> Option<(&str, &str)> {
 
 /// Whether a click on `popup` does something; other popups let it through.
 fn takes_click(popup: Option<&PopupKind>) -> bool {
-    app_of_popup(popup).is_some() || popup == Some(&PopupKind::Rate)
+    app_of_popup(popup).is_some() || matches!(popup, Some(PopupKind::Rate | PopupKind::Closed { .. } | PopupKind::PutBack { .. }))
 }
 
 fn panel_ids(cfg: &Config) -> Vec<PanelId> {
@@ -664,7 +678,7 @@ impl App {
         let hwnd = tx.hwnd();
         log::debug("start: graphics");
         let dev = RenderDevice::new()?;
-        log::debug("start: glass");
+        log::debug(&format!("start: glass, blur {}", crate::render::blur_behind()));
         let mut visual = IslandVisual::new(&dev, hwnd)?;
         visual.content_from_island();
         visual.set_theme(cfg.active_theme())?;
@@ -754,6 +768,8 @@ impl App {
             tray,
             taskbar_created,
             visitor: None,
+            word: None,
+            memory: crate::remember::Memory::default(),
             last_visitor: None,
             visits: 0,
             visits_on: false,
@@ -1190,6 +1206,7 @@ impl App {
             && self.presence == Presence::Normal
             && !self.paused
             && self.visitor.is_none()
+            && self.word.is_none()
             && !self.gpu_lost
             && self.panels.iter().all(|p| p.countdown().is_none())
             && crate::ui::hover::animations_on()
@@ -1207,9 +1224,13 @@ impl App {
         let who = if asked { (!all.is_empty()).then(|| self.last_visitor.map_or(0, |i| (i + 1) % all.len())) } else { crate::characters::next(all, month, self.last_visitor, self.visits) };
         let Some(who) = who else { return };
         let scale = self.monitor.scale;
-        let time = clock::clock_text().0;
-        let stage = crate::render::stage::Stage::new(&self.dev, &self.text, self.cfg.current.active_theme(), &all[who], &time, scale);
-        let at = Vector2 { x: crate::layout::shoulder_dip(&self.cfg.current.island, SizeClass::Scene) * scale, y: 0.0 };
+        // Without AM or PM: it is small in there.
+        let time = clock::clock_text_short().0;
+        let (w, h) = island_size_dip(&self.cfg.current.island, SizeClass::Scene);
+        let sh = crate::layout::shoulder_dip(&self.cfg.current.island, SizeClass::Scene);
+        let (unit, left) = crate::characters::fit(w - 2.0 * sh, h);
+        let stage = crate::render::stage::Stage::new(&self.dev, &self.text, self.cfg.current.active_theme(), &all[who], &time, scale * unit);
+        let at = Vector2 { x: (sh + left) * scale, y: 0.0 };
         if let Err(e) = stage.and_then(|s| self.visual.play(s, at)) {
             log::debug(&format!("{} didn't come: {e}", all[who].id));
             return;
@@ -1222,6 +1243,18 @@ impl App {
         self.refresh_rest();
     }
 
+    /// Where the windows are, for when a screen comes back: only with several,
+    /// or after there were.
+    fn note_windows(&mut self) {
+        if !self.cfg.current.general.window_memory {
+            return;
+        }
+        let screens = monitors::enumerate();
+        if screens.len() > 1 {
+            self.memory.look(&screens, taskbar::winwatch::enum_tasks().into_iter().map(|w| w.hwnd));
+        }
+    }
+
     /// The character goes, and the clock comes back.
     fn end_visit(&mut self) {
         if self.visitor.take().is_none() {
@@ -1229,6 +1262,14 @@ impl App {
         }
         unsafe {
             let _ = KillTimer(Some(self.hwnd()), TIMER_VISIT_ENDS);
+        }
+        if self.cfg.current.general.words && self.size == SizeClass::Scene {
+            self.word = crate::words::next();
+            if self.word.is_some() {
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_WORD_ENDS, crate::words::SHOWS_MS, None);
+                }
+            }
         }
         self.refresh_rest();
         // What its pictures took goes back too.
@@ -1282,6 +1323,10 @@ impl App {
         }
         let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
         let animate = animate && !moved;
+        let open = size == SizeClass::Expanded || size.is_popup();
+        if self.visual.set_layer(if open { crate::render::Layer::Panel } else { crate::render::Layer::Notch }) {
+            self.set_island_theme();
+        }
         self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate)?;
         if animate {
             self.shape_animations += 1;
@@ -1428,6 +1473,7 @@ impl App {
         let clock_on = self.cfg.current.music.clock;
         let date = self.cfg.current.island.clock_date;
         let clock_scale = self.cfg.current.island.clock_scale();
+        let word = self.word.clone();
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut shapes = Vec::new();
@@ -1453,11 +1499,16 @@ impl App {
                         p.round_rect(full, full.h / 2.0, c);
                     }
                 }
+                SizeClass::Idle if word.is_some() => {
+                    if let Some(w) = &word {
+                        draw_word(p, full, &w.word, &theme);
+                    }
+                }
                 SizeClass::Idle => {
                     let dot = panels.iter().find_map(|p| p.strip_indicator());
                     draw_idle(p, full, &theme, date, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
                 }
-                SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
+                SizeClass::Level | SizeClass::Popup | SizeClass::Action | SizeClass::Word if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
                         popup::draw(p, full, k);
                     }
@@ -1483,7 +1534,7 @@ impl App {
                 // All of it is the scene's (`visit`).
                 SizeClass::Scene => {}
                 // A popup on its way out has nothing left to show.
-                SizeClass::Level | SizeClass::Popup => {}
+                SizeClass::Level | SizeClass::Popup | SizeClass::Action | SizeClass::Word => {}
                 SizeClass::Collapsed | SizeClass::Music => {
                     let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
                     let widths: Vec<f32> = indicators.iter().map(|i| indicator_width(p, i, 16.0).max(16.0)).collect();
@@ -2030,6 +2081,9 @@ impl App {
             AppEvent::Volume { level, muted, popup: true } if self.cfg.current.popups.volume => {
                 self.push_popup(PopupKind::Volume { level, muted });
             }
+            AppEvent::GlassChanged => self.set_island_theme(),
+            AppEvent::AppClosed { name, open } if self.cfg.current.general.undo_close => self.push_popup(PopupKind::Closed { name, open }),
+            AppEvent::AppClosed { .. } => {}
             AppEvent::MicMuted(m) if self.cfg.current.popups.mic => self.push_popup(PopupKind::Mic(m)),
             AppEvent::CapsLock(on) if self.cfg.current.popups.caps_lock => self.push_popup(PopupKind::Caps(on)),
             AppEvent::Brightness(b) if self.cfg.current.popups.brightness => {
@@ -2370,6 +2424,12 @@ impl App {
         // The pointer on its way to click the question doesn't open the island over it.
         let asking = self.popups.current(now) == Some(&PopupKind::Rate);
         if !asking && opens_on_hover(self.cfg.current.island.open_on) && self.dwell.update(inside, now, delay) {
+            if let Some(w) = self.word.take() {
+                // The pointer is on the word: what it means, not the tabs.
+                self.dwell.block_until_leave();
+                self.push_popup(PopupKind::Word(w));
+                return;
+            }
             self.open_from_closed();
             return;
         }
@@ -2637,6 +2697,7 @@ impl App {
                 self.stay_on_top();
                 self.on_foreground();
                 taskbar::on_foreground();
+                self.note_windows();
                 Some(LRESULT(0))
             }
             WM_LBUTTONDOWN if self.size == SizeClass::Expanded && self.grab_bar(lparam) => Some(LRESULT(0)),
@@ -2748,6 +2809,25 @@ impl App {
             WM_TIMER if wparam.0 == TIMER_VISIT => {
                 self.visit(false);
                 self.await_visit(crate::characters::EVERY_MS);
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_WORD_ENDS => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_WORD_ENDS);
+                }
+                if self.word.take().is_some() && self.size == SizeClass::Idle {
+                    self.redraw();
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_SCREENS => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_SCREENS);
+                }
+                let n = if self.cfg.current.general.window_memory { self.memory.settled(&monitors::enumerate()) } else { 0 };
+                if n > 0 {
+                    self.push_popup(PopupKind::PutBack { windows: n });
+                }
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_VISIT_ENDS => {
@@ -3064,12 +3144,14 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
-                let popup = self.current_popup(Self::now_ms());
-                if takes_click(popup) {
-                    match app_of_popup(popup) {
+                let popup = self.current_popup(Self::now_ms()).cloned();
+                if takes_click(popup.as_ref()) {
+                    match (app_of_popup(popup.as_ref()), &popup) {
                         // Checked and opened as a shell item, never as a command line.
-                        Some((id, name)) => crate::search::running::go_to(id, name),
-                        None => crate::controls::system::open(rating::PAGE),
+                        (Some((id, name)), _) => crate::search::running::go_to(id, name),
+                        (_, Some(PopupKind::Closed { open, .. })) => crate::controls::system::open(open),
+                        (_, Some(PopupKind::PutBack { .. })) => self.memory.undo(),
+                        _ => crate::controls::system::open(rating::PAGE),
                     }
                     self.waiting.extend(self.popups.clear());
                     unsafe {
@@ -3176,6 +3258,10 @@ impl App {
             }
             WM_DISPLAYCHANGE | WM_DPICHANGED => {
                 self.picker = None;
+                self.memory.changing();
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_SCREENS, crate::remember::SETTLES_MS, None);
+                }
                 self.refresh_monitor();
                 self.on_foreground();
                 taskbar::on_displays_changed();
@@ -3275,6 +3361,10 @@ pub fn load_startup_config() -> (Config, Option<String>, Option<config::ConfigEr
     // The first start: Arc as it was designed. Every line can be changed in Settings.
     if !path.exists() {
         let _ = std::fs::write(&path, config::FIRST);
+    } else if let Some(t) = std::fs::read_to_string(&path).ok().and_then(|t| config::renewed(&t)) {
+        // As it was goes beside it.
+        let _ = std::fs::copy(&path, path.with_extension("before-0.2.toml"));
+        let _ = std::fs::write(&path, t);
     }
     load_config(&path)
 }

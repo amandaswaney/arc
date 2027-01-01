@@ -18,8 +18,9 @@ const SHEET_W: f32 = 512.0;
 /// Clear pixels between two pieces.
 const APART: f32 = 2.0;
 /// The time's place around the point the scene moves (units), and its text.
-const CLOCK: (f32, f32) = (64.0, 24.0);
-const CLOCK_TEXT: f32 = 14.0;
+const CLOCK: (f32, f32) = (96.0, 40.0);
+/// As large in the closed notch as the clock always is.
+const CLOCK_TEXT: f32 = 27.0;
 
 /// A scene on its way. The pieces go with it.
 pub struct Stage {
@@ -48,7 +49,7 @@ pub fn places(sizes: &[(f32, f32)]) -> (Vec<(f32, f32)>, (f32, f32)) {
 }
 
 impl Stage {
-    /// `time` is what the clock says; `scale` the screen's.
+    /// `time` is what the clock says; `scale` is how many pixels a unit is.
     pub fn new(dev: &RenderDevice, cache: &TextCache, theme: &Theme, scene: &Scene, time: &str, scale: f32) -> Result<Stage> {
         // Surfaces of its own, so all of their memory goes with it.
         let dev = &dev.apart();

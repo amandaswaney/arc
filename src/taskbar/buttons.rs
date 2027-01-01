@@ -401,7 +401,13 @@ impl Host {
     /// The size (px) bar `i` draws app icons at, and the one for its zoom.
     fn icon_px(&self, i: usize) -> (i32, i32) {
         let scale = self.bars[i].monitor.scale;
-        (icons::native_icon_px(ICON, scale), LARGE_PX.max(icons::native_icon_px(ICON * 2.0, scale)))
+        let own = self.cfg.own_icon();
+        let (rest, large) = own.map_or((ICON, ICON * 2.0), |s| (s, s * super::lens::SPREAD));
+        match own {
+            // Large ones are always drawn from one picture, large enough for both.
+            Some(_) => (icons::large_icon_px(rest, scale), icons::large_icon_px(large, scale)),
+            None => (icons::native_icon_px(rest, scale), LARGE_PX.max(icons::native_icon_px(large, scale))),
+        }
     }
 
     /// The Recycle Bin's button, as full as it was last seen.
@@ -542,7 +548,7 @@ impl Host {
 
     /// The app's name as Start shows it, else its window's title, else its
     /// program's.
-    fn group_name(&self, g: &Group) -> String {
+    pub(super) fn group_name(&self, g: &Group) -> String {
         if let Some(name) = self.own_relaunch(g).and_then(|h| relaunch::of_window(h)?.1) {
             return name;
         }
@@ -791,7 +797,7 @@ impl Host {
             .map(|l| MenuItem::item(tr(l.label()).into(), l.glyph(), None, l == DockLine::Update, l.cmd()))
             .collect();
         let b = &self.bars[i];
-        let anchor = geometry::pointer_anchor(b.rect, b.rect.left + x, b.rect.top + y, b.side.is_vertical());
+        let anchor = geometry::pointer_anchor(b.frame(), b.rect.left + x, b.rect.top + y, b.side.is_vertical());
         self.toggle_menu(i, MenuOf::Dock, items, Some(anchor), flyout::MENU_W);
     }
 
@@ -1243,6 +1249,19 @@ impl Host {
         bar.part_on_screen(min_rect_hit(&self.bar_groups(i), h, key, bar.shown_tasks())?)
     }
 
+    /// The dock whose button window `h` goes to.
+    pub(super) fn bar_of_window(&self, h: isize) -> Option<usize> {
+        let docks: Vec<&str> = self.bars.iter().map(|b| b.monitor.id.as_str()).collect();
+        pick_min_bar(&docks, h, self.window_monitor(h).as_deref(), self.min_bar, now_ms())
+    }
+
+    /// Where `h`'s icon is on dock `bar`.
+    pub(super) fn icon_of(&self, h: isize, bar: usize) -> Option<RectI> {
+        let key = self.tasks.group_of(h).map(|g| self.tasks.groups()[g].key.as_str());
+        let b = self.bars.get(bar)?;
+        b.icon_on_screen(min_rect_hit(&self.bar_groups(bar), h, key, b.shown_tasks())?)
+    }
+
     /// The screen `h` is on: the one last seen while it was on screen
     /// (minimised windows are parked off-screen), else a direct lookup for one
     /// not seen yet.
@@ -1269,12 +1288,18 @@ impl Host {
     /// Brings window `h` forward, out of its button when it is minimised.
     pub(super) fn bring(&mut self, h: isize, bar: usize) {
         self.note_button(h, bar);
+        if self.genie_restore(h, bar) {
+            return;
+        }
         winwatch::activate(h);
     }
 
     /// Minimises window `h` into its button.
     fn tuck_away(&mut self, h: isize, bar: usize) {
         self.note_button(h, bar);
+        if self.genie_minimise(h, bar) {
+            return;
+        }
         winwatch::minimize(h);
     }
 

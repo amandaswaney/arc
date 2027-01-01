@@ -2,6 +2,16 @@
 
 What changed in each version of PixelPerch, newest first: the notes of each release on GitHub. The app shows them in Settings, Data & about, What's new.
 
+# 0.2.0 (2027-01-01)
+
+- **Glass you can see through**: the dock has only a light tint. Where Windows draws no blur (energy saver, transparency off) the glass stays clear instead of turning black
+- **The dock** is one floating piece with the clock, battery and network in it. Under a maximized window it slides away, and comes back at the bottom edge
+- **Magnifying**: icons grow and push each other apart, as in Muelle
+- **Genie**: minimized windows flow into their icon and back out
+- **Characters** stay in the notch as it is, beside the clock, and leave a French word. Point at it for its meaning. The list is data/words.txt
+- **Undo close**: the notch offers to open an app again that was just closed
+- **Window memory**: a screen that is plugged in again gets its windows back
+
 # 0.1.0 (2027-01-01)
 
 The first build of Arc. It is made from PixelPerch 1.4.2 by Rover1218 (MIT licence).

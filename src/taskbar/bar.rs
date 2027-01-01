@@ -30,7 +30,7 @@ use super::geometry::{self, Side};
 use super::hide::{self, Hiding, Place};
 use super::drop;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, SPEED_LEN_V, TRAY_W, layout_dock, stretch};
-use super::lens::{GROWTH, Lens};
+use super::lens::{GROWTH, Lens, SPREAD, Spread};
 use crate::config::{BarShape, Rgba, StartLogo, StatusItem, TaskbarCfg, Theme, VerticalAlign, resolved_status_order};
 use crate::controls::panel::{battery_color, battery_glyph};
 use crate::layout::{RectF, RectI};
@@ -88,6 +88,8 @@ const BATTERY_GAP: f32 = 3.0;
 pub const ICON: f32 = 20.0;
 /// Space between a larger icon and the edge of its highlight, together.
 const ICON_ROOM: f32 = 6.0;
+/// Between large icons, which have a size of their own.
+const ICON_GAP: f32 = 10.0;
 /// A tray icon (Windows' small icon size) and the "^" arrow.
 pub const TRAY_ICON: f32 = 16.0;
 const CHEVRON: f32 = 12.0;
@@ -321,6 +323,10 @@ pub struct Bar {
     thick: f32,
     /// How large the app icons are, as far as the thickness allows.
     icons: f32,
+    /// The app icons' own size (DIP), if they have one (`TaskbarCfg::app_icon`).
+    own_icon: Option<f32>,
+    /// Icons grow under the pointer.
+    zoom: bool,
     gap: f32,
     /// The edge a notch dock hangs from; `None` for an island.
     hang: Option<Edge>,
@@ -447,6 +453,7 @@ impl Bar {
         };
         let mut visual = visual;
         visual.set_pace(cfg.speed.pace());
+        visual.set_layer(crate::render::Layer::Dock);
         // From here, Drop destroys the window.
         let mut bar = Bar {
             hwnd,
@@ -470,6 +477,8 @@ impl Bar {
             side,
             thick,
             icons: icon_scale(cfg.icon_scale(), thick),
+            own_icon: cfg.own_icon(),
+            zoom: cfg.zoom,
             gap,
             hang,
             full,
@@ -477,6 +486,10 @@ impl Bar {
             status_order: resolved_status_order(&cfg.status_order),
             compact_status_icons: cfg.compact_status_icons,
         };
+        if bar.own_icon.is_some() {
+            // They grow past the glass.
+            bar.visual.content_past_glass()?;
+        }
         bar.place(dev)?;
         drop::accept(hwnd);
         Ok(bar)
@@ -488,7 +501,10 @@ impl Bar {
         let s = self.monitor.scale;
         self.area = geometry::reserve_rect(self.monitor.rect, s, self.thick + ZOOM_ROOM, self.edge_gap(), self.side);
         // One surface big enough for any size the dock can take.
-        self.visual.resize_content(dev, self.area.width() as f32, self.area.height() as f32)?;
+        let head = self.head_room() * s;
+        let (w, h) = (self.area.width() as f32, self.area.height() as f32);
+        let (w, h) = if self.side.is_vertical() { (w + head, h) } else { (w, h + head) };
+        self.visual.resize_content(dev, w, h)?;
         if self.dock.is_some() {
             self.lens = Lens::default();
             self.jump_to(self.dock_for(self.parts.len))?;
@@ -499,6 +515,136 @@ impl Bar {
     /// Where a dock goes for contents of length `len` (DIP).
     fn dock_for(&self, len: f32) -> RectI {
         geometry::dock_rect(self.area, self.monitor.scale, self.thick + ZOOM_ROOM, self.edge_gap(), self.dock_len(len), self.side, self.top)
+    }
+
+    /// From one app's button to the next (DIP).
+    fn pitch(&self) -> f32 {
+        self.own_icon.map_or(BUTTON_W * self.icons, |s| s + ICON_GAP)
+    }
+
+    /// Whether icons push each other aside under the pointer.
+    fn spreads(&self) -> bool {
+        self.own_icon.is_some() && self.zoom && !self.full
+    }
+
+    /// The room in its window past the glass's ends, for the icons' growth.
+    fn end_room(&self) -> f32 {
+        if self.spreads() { Spread::room(self.pitch()) + 2.0 } else { 0.0 }
+    }
+
+    /// And past its side facing the middle of the screen.
+    fn head_room(&self) -> f32 {
+        let Some(s) = self.own_icon.filter(|_| self.spreads()) else { return 0.0 };
+        let t = self.thick + ZOOM_ROOM;
+        ((t - s) / 2.0 + s * SPREAD - t + 2.0 * BADGE_OVER).max(0.0).ceil()
+    }
+
+    /// The window of a dock at `dock`.
+    fn outset(&self, dock: RectI) -> RectI {
+        let px = |d: f32| (d * self.monitor.scale).ceil() as i32;
+        let (e, h) = (px(self.end_room()), px(self.head_room()));
+        match self.side {
+            Side::Bottom => RectI { left: dock.left - e, right: dock.right + e, top: dock.top - h, ..dock },
+            Side::Top => RectI { left: dock.left - e, right: dock.right + e, bottom: dock.bottom + h, ..dock },
+            Side::Left => RectI { top: dock.top - e, bottom: dock.bottom + e, right: dock.right + h, ..dock },
+            Side::Right => RectI { top: dock.top - e, bottom: dock.bottom + e, left: dock.left - h, ..dock },
+        }
+    }
+
+    /// Lets the pointer through beside the glass, unless icons are out there.
+    fn rest_clip(&mut self) {
+        if self.spreads() && self.hiding.place() == Place::Out && !self.shrinking {
+            let out = self.lens.on || self.lens.strength > 0.0;
+            self.clip(self.dock.filter(|_| !out));
+        }
+    }
+
+    /// The dock's own place on screen: its window can be larger.
+    pub fn frame(&self) -> RectI {
+        if self.hiding.place() == Place::Out { self.dock.unwrap_or(self.rect) } else { self.rect }
+    }
+
+    /// The glass at rest in the window (DIP).
+    fn rest_body(&self) -> Option<RectF> {
+        let dock = self.dock?;
+        let s = self.monitor.scale;
+        let at = offset_in(dock, self.rect);
+        let (dx, dy) = self.body_start();
+        Some(RectF {
+            x: at.x / s + dx,
+            y: at.y / s + dy,
+            w: dock.width() as f32 / s - 2.0 * dx,
+            h: dock.height() as f32 / s - 2.0 * dy,
+        })
+    }
+
+    /// How the pointer stretches the dock just now, if it does.
+    fn spread(&self) -> Option<Spread> {
+        if !self.spreads() {
+            return None;
+        }
+        let b = self.rest_body()?;
+        let (start, len) = if self.side.is_vertical() { (b.y, b.h) } else { (b.x, b.w) };
+        Some(Spread::new(&self.lens, start, len, self.pitch())).filter(|s| !s.is_flat())
+    }
+
+    /// The pointer's place along the dock has changed the icons' growth: the
+    /// glass stretches with them.
+    pub fn follow_lens(&mut self) {
+        if !self.spreads() || self.hiding.place() != Place::Out || self.shrinking {
+            return;
+        }
+        let Some(dock) = self.dock else { return };
+        self.rest_clip();
+        let (mut at, mut size) = (offset_in(dock, self.rect), size_of_rect(dock));
+        if let (Some(sp), Some(b)) = (self.spread(), self.rest_body()) {
+            let s = self.monitor.scale;
+            if self.side.is_vertical() {
+                at.y = (sp.place(b.y) * s).round();
+                size.y = (sp.place(b.y + b.h) * s).round() - at.y;
+            } else {
+                at.x = (sp.place(b.x) * s).round();
+                size.x = (sp.place(b.x + b.w) * s).round() - at.x;
+            }
+        }
+        let (r, sh) = (self.radius_px(), self.shoulder_px());
+        if let Err(e) = self.visual.set_shape(size, at, r, self.hang, sh, false) {
+            log::debug(&format!("taskbar stretch failed: {e}"));
+        }
+    }
+
+    /// Whether the client point (px) is on the glass or on an icon that has
+    /// grown past it.
+    pub fn is_over(&self, x_px: i32, y_px: i32) -> bool {
+        let Some(sp) = self.spread() else { return true };
+        let (s, v) = (self.monitor.scale, self.side.is_vertical());
+        let (x, y) = (x_px as f32 / s, y_px as f32 / s);
+        let Some(b) = self.rest_body() else { return true };
+        let (from, to) = if v { (sp.place(b.y), sp.place(b.y + b.h)) } else { (sp.place(b.x), sp.place(b.x + b.w)) };
+        let along = if v { y } else { x };
+        let on_glass = along >= from && along < to && if v { x >= b.x && x < b.x + b.w } else { y >= b.y && y < b.y + b.h };
+        on_glass || self.hits.iter().filter(|(_, h)| is_app(*h)).any(|(c, h)| {
+            let r = self.live_part(*c, *h);
+            x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
+        })
+    }
+
+    /// Where a part is just now, its icon grown past the glass included.
+    fn live_part(&self, cell: RectF, part: BarHit) -> RectF {
+        let Some(sp) = self.spread() else { return cell };
+        let Some(own) = self.own_icon.filter(|_| is_app(part)) else { return moved_along(cell, &sp, self.side) };
+        let (live, k) = grown_cell(cell, &sp, self.side);
+        let i = icon_in(live, own * k, own, self.side);
+        let (x, y) = (live.x.min(i.x), live.y.min(i.y));
+        RectF { x, y, w: (live.x + live.w).max(i.x + i.w) - x, h: (live.y + live.h).max(i.y + i.h) - y }
+    }
+
+    /// Where an app's icon is on screen (physical px).
+    pub fn icon_on_screen(&self, part: BarHit) -> Option<RectI> {
+        let (cell, _) = self.hits.iter().find(|(_, h)| *h == part)?;
+        let own = self.own_icon.unwrap_or(ICON * self.icons);
+        let (live, k) = self.spread().map_or((*cell, 1.0), |sp| grown_cell(*cell, &sp, self.side));
+        Some(cell_on_screen(self.laid, icon_in(live, own * k, own, self.side), self.monitor.scale))
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -538,7 +684,7 @@ impl Bar {
     /// edge while the dock is tucked away, and unseen while it is gone.
     fn set_window(&mut self, r: RectI) -> Result<()> {
         let place = self.hiding.place();
-        let r = if place == Place::Tucked { hide::strip_rect(r, self.monitor.rect, STRIP_PX, self.side) } else { r };
+        let r = if place == Place::Tucked { hide::strip_rect(r, self.monitor.rect, STRIP_PX, self.side) } else { self.outset(r) };
         self.rect = r;
         let show = if place == Place::Gone { SWP_HIDEWINDOW } else { SWP_SHOWWINDOW };
         // It keeps its place among the topmost windows: Windows may just be
@@ -570,7 +716,7 @@ impl Bar {
     /// Puts the glass on `dock` at once, the window staying where it is when
     /// it has room (see `settles_in`).
     fn settle(&mut self, dock: RectI) -> Result<()> {
-        if !settles_in(self.rect, dock, self.hiding.place()) {
+        if !settles_in(self.rect, self.outset(dock), self.hiding.place()) {
             return self.jump_to(dock);
         }
         self.dock = Some(dock);
@@ -659,7 +805,9 @@ impl Bar {
         self.shrinking = false;
         self.set_window(dock)?;
         let (r, sh) = (self.radius_px(), self.shoulder_px());
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, self.hang, sh, false)
+        self.visual.set_shape(size_of_rect(dock), offset_in(dock, self.outset(dock)), r, self.hang, sh, false)?;
+        self.rest_clip();
+        Ok(())
     }
 
     /// Springs the dock to `dock` (see the module notes).
@@ -670,7 +818,8 @@ impl Bar {
         }
         self.dock = Some(dock);
         let (r, hang, sh) = (self.radius_px(), self.hang, self.shoulder_px());
-        if contains(self.rect, dock) {
+        let window = self.outset(dock);
+        if contains(self.rect, window) {
             self.shrinking = true;
             // Growing back inside a window kept larger: all of it again.
             self.clip(None);
@@ -678,9 +827,9 @@ impl Bar {
         }
         // Growing: the glass starts where it was, inside the new window.
         self.shrinking = false;
-        self.visual.set_shape(size_of_rect(old), offset_in(old, dock), r, hang, sh, false)?;
+        self.visual.set_shape(size_of_rect(old), offset_in(old, window), r, hang, sh, false)?;
         self.set_window(dock)?;
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, hang, sh, true)
+        self.visual.set_shape(size_of_rect(dock), offset_in(dock, window), r, hang, sh, true)
     }
 
     /// After a shrink's animation: the window follows the dock. Returns
@@ -691,6 +840,7 @@ impl Bar {
             return self.dock.map_or(Ok(false), |d| self.jump_to(d).map(|_| false));
         }
         if !std::mem::take(&mut self.shrinking) {
+            self.rest_clip();
             return Ok(false);
         }
         let Some(dock) = self.dock else { return Ok(false) };
@@ -717,6 +867,9 @@ impl Bar {
         let hover = scene.hover;
         self.scene = Some(scene);
         self.lay_out();
+        if self.spread().is_some() {
+            self.follow_lens();
+        }
         self.repaint(dev, text, theme);
         self.show_hover(hover, theme);
     }
@@ -726,7 +879,7 @@ impl Bar {
         let Some(scene) = &self.scene else { return };
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
-        let span = if vertical { self.area.height() } else { self.area.width() } as f32 / s - 2.0 * self.shoulder();
+        let span = if vertical { self.area.height() } else { self.area.width() } as f32 / s - 2.0 * self.shoulder() - 2.0 * self.end_room();
         let contents = Contents {
             no_start: !scene.start,
             tasks: scene.tasks.len(),
@@ -745,8 +898,9 @@ impl Bar {
             desktop: scene.desktop,
             status_order: self.status_order,
             compact_status_icons: self.compact_status_icons,
+            status_scale: if self.own_icon.is_some() { self.icons } else { 0.0 },
         };
-        let parts = layout_dock(self.thick + ZOOM_ROOM, span, vertical, contents, BUTTON_W * self.icons);
+        let parts = layout_dock(self.thick + ZOOM_ROOM, span, vertical, contents, self.pitch());
         let parts = if self.full { stretch(&parts, span, vertical, self.top) } else { parts };
         let dock = self.dock_for(parts.len);
         if let Err(e) = self.spring_to(dock) {
@@ -762,17 +916,22 @@ impl Bar {
 
     /// Paints the last scene again, where everything already is.
     pub fn repaint(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme) {
-        let (Some(scene), Some(dock)) = (&self.scene, self.dock) else { return };
+        let Some(scene) = &self.scene else { return };
         let s = self.monitor.scale;
-        let at = offset_in(dock, self.rect);
-        let (dx, dy) = self.body_start();
-        let body = RectF {
-            x: at.x / s + dx,
-            y: at.y / s + dy,
-            w: dock.width() as f32 / s - 2.0 * dx,
-            h: dock.height() as f32 / s - 2.0 * dy,
-        };
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip() };
+        let Some(mut body) = self.rest_body() else { return };
+        let spread = self.spread();
+        if let Some(sp) = &spread {
+            if self.side.is_vertical() {
+                let to = sp.place(body.y + body.h);
+                body.y = sp.place(body.y);
+                body.h = to - body.y;
+            } else {
+                let to = sp.place(body.x + body.w);
+                body.x = sp.place(body.x);
+                body.w = to - body.x;
+            }
+        }
+        let look = Look { theme, side: self.side, lens: self.lens, spread, own: self.own_icon, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip() };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
@@ -783,8 +942,10 @@ impl Bar {
     pub fn show_hover(&mut self, part: Option<BarHit>, theme: &Theme) {
         let s = self.monitor.scale;
         let on = self.scene.as_ref().is_none_or(|sc| sc.highlight);
-        let lit = part.filter(|p| lights_up(*p, on));
+        // An icon that grows needs no light behind it.
+        let lit = part.filter(|p| lights_up(*p, on) && !(self.own_icon.is_some() && is_app(*p)));
         let cell = lit.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|&(cell, hit)| {
+            let cell = self.spread().map_or(cell, |sp| moved_along(cell, &sp, self.side));
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_) | BarHit::Bin);
             let grows = app && self.lens.on;
             let r = match hit {
@@ -806,19 +967,66 @@ impl Bar {
     /// What is under a client point (physical px).
     pub fn hit(&self, x_px: i32, y_px: i32) -> Option<BarHit> {
         let s = self.monitor.scale;
-        hit_at(&self.hits, x_px as f32 / s, y_px as f32 / s)
+        let (x, y) = (x_px as f32 / s, y_px as f32 / s);
+        if self.spread().is_none() {
+            return hit_at(&self.hits, x, y);
+        }
+        let live: Vec<_> = self.hits.iter().map(|(c, h)| (self.live_part(*c, *h), *h)).collect();
+        hit_at(&live, x, y)
     }
 
     /// Where a part is on screen (physical px).
     pub fn part_on_screen(&self, part: BarHit) -> Option<RectI> {
         let (r, _) = self.hits.iter().find(|(_, h)| *h == part)?;
-        Some(cell_on_screen(self.laid, *r, self.monitor.scale))
+        Some(cell_on_screen(self.laid, self.live_part(*r, part), self.monitor.scale))
     }
 
     /// How many apps have a button; the rest are under "more".
     pub fn shown_tasks(&self) -> usize {
         self.parts.tasks.len()
     }
+}
+
+/// Parts with an app's icon: those that grow.
+fn is_app(part: BarHit) -> bool {
+    matches!(part, BarHit::Start | BarHit::Search | BarHit::Task(_) | BarHit::Bin | BarHit::More)
+}
+
+/// An app's button as the dock is stretched, and how much larger it is.
+fn grown_cell(cell: RectF, sp: &Spread, side: Side) -> (RectF, f32) {
+    if side.is_vertical() {
+        let c = cell.y + cell.h / 2.0;
+        let k = sp.scale(c);
+        (RectF { y: sp.place(c) - cell.h * k / 2.0, h: cell.h * k, ..cell }, k)
+    } else {
+        let c = cell.x + cell.w / 2.0;
+        let k = sp.scale(c);
+        (RectF { x: sp.place(c) - cell.w * k / 2.0, w: cell.w * k, ..cell }, k)
+    }
+}
+
+/// A part that never grows, where the others have pushed it.
+fn moved_along(cell: RectF, sp: &Spread, side: Side) -> RectF {
+    if side.is_vertical() {
+        let c = cell.y + cell.h / 2.0;
+        RectF { y: cell.y + sp.place(c) - c, ..cell }
+    } else {
+        let c = cell.x + cell.w / 2.0;
+        RectF { x: cell.x + sp.place(c) - c, ..cell }
+    }
+}
+
+/// An icon `size` large in `cell`: it stands where one of `rest` would, on
+/// the side of the screen's edge, and grows away from there.
+fn icon_in(cell: RectF, size: f32, rest: f32, side: Side) -> RectF {
+    let (x, y) = (cell.x + (cell.w - size) / 2.0, cell.y + (cell.h - size) / 2.0);
+    let (x, y) = match side {
+        Side::Bottom => (x, cell.y + (cell.h + rest) / 2.0 - size),
+        Side::Top => (x, cell.y + (cell.h - rest) / 2.0),
+        Side::Left => (cell.x + (cell.w - rest) / 2.0, y),
+        Side::Right => (cell.x + (cell.w + rest) / 2.0 - size, y),
+    };
+    RectF { x, y, w: size, h: size }
 }
 
 /// The "^" arrow: pointing into the screen, back toward the dock while
@@ -946,6 +1154,10 @@ struct Look<'a> {
     theme: &'a Theme,
     side: Side,
     lens: Lens,
+    /// How the dock is stretched, when its icons push each other aside.
+    spread: Option<Spread>,
+    /// The app icons' own size (DIP).
+    own: Option<f32>,
     hair: f32,
     /// The icon size chosen (see `icon_scale`).
     icons: f32,
@@ -959,6 +1171,21 @@ impl Look<'_> {
         let (centre, len) = if self.side.is_vertical() { (cell.y + cell.h / 2.0, cell.h) } else { (cell.x + cell.w / 2.0, cell.w) };
         self.icons * self.lens.scale(centre, len)
     }
+
+    /// An app's button, and its icon in it, as large as they are now.
+    fn app(&self, cell: RectF) -> (RectF, RectF) {
+        match self.own {
+            Some(own) => {
+                let (live, k) = self.spread.map_or((cell, 1.0), |sp| grown_cell(cell, &sp, self.side));
+                (live, icon_in(live, own * k, own, self.side))
+            }
+            None => (cell, centred(cell, ICON * self.zoom(cell))),
+        }
+    }
+
+    fn rest(&self, cell: RectF) -> RectF {
+        self.spread.map_or(cell, |sp| moved_along(cell, &sp, self.side))
+    }
 }
 
 fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look: &Look) {
@@ -968,22 +1195,24 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
     p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
     if has_room(parts.start) {
-        arc_logo(p, parts.start, logo_colour(scene.start_logo, scene.accent, p.theme.text), look.zoom(parts.start));
+        arc_logo(p, look.app(parts.start).1, logo_colour(scene.start_logo, scene.accent, p.theme.text));
     }
     if let Some(cell) = parts.search {
-        p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), theme.text);
+        let r = look.app(cell).1;
+        p.icon(GLYPH_SEARCH, r, r.w * SEARCH_ICON / ICON * if look.own.is_some() { 0.7 } else { 1.0 }, theme.text);
     }
     for (cell, t) in parts.tasks.iter().zip(&scene.tasks) {
         task(p, *cell, t, scene.accent, look);
     }
     if let Some(more) = parts.more {
-        p.icon(GLYPH_MORE, more, ICON * 0.75 * look.icons, theme.text);
+        let r = look.app(more).1;
+        p.icon(GLYPH_MORE, r, if look.own.is_some() { r.w * 0.5 } else { ICON * 0.75 * look.icons }, theme.text);
     }
     if let (Some(cell), Some(bin)) = (parts.bin, &scene.bin) {
         task(p, cell, bin, scene.accent, look);
     }
     let faint = Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, 0x50);
-    for d in parts.bin_divider.into_iter().chain([parts.divider]).filter(|d| has_room(*d)) {
+    for d in parts.bin_divider.into_iter().chain([parts.divider]).filter(|d| has_room(*d)).map(|d| look.rest(d)) {
         let line = if side.is_vertical() {
             RectF { x: d.x + d.w * 0.3, y: d.y + d.h / 2.0, w: d.w * 0.4, h: 1.0 }
         } else {
@@ -991,11 +1220,39 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         };
         p.round_rect(line, 0.5, faint);
     }
+    if look.own.is_some() {
+        // The glass is clear: a soft shadow keeps the words readable on any picture.
+        let dark = if u32::from(theme.text.0) + u32::from(theme.text.1) + u32::from(theme.text.2) > 3 * 128 { 0 } else { 0xFF };
+        let c = Rgba(dark, dark, dark, 0x8C);
+        let shade = Theme { text: c, subtext: c, accent: c, ..theme.clone() };
+        p.moved(1.0, (0.0, 1.0), |p| status_items(p, parts, scene, look, &shade, true));
+    }
+    status_items(p, parts, scene, look, theme, false);
+    if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
+        p.round_rect(desktop_mark(look.rest(cell), side), 1.0, faint);
+    }
+}
+
+/// What stands after the apps. As its own `shade`, only its dark outline.
+fn status_items(p: &mut Painter, parts: &DockParts, scene: &BarScene, look: &Look, theme: &Theme, shade: bool) {
+    let side = look.side;
+    let parts = &DockParts {
+        chevron: parts.chevron.map(|c| look.rest(c)),
+        tray: parts.tray.iter().map(|c| look.rest(*c)).collect(),
+        mic: parts.mic.map(|c| look.rest(c)),
+        lang: parts.lang.map(|c| look.rest(c)),
+        net: parts.net.map(|c| look.rest(c)),
+        sound: parts.sound.map(|c| look.rest(c)),
+        quick: parts.quick.map(|c| look.rest(c)),
+        battery: parts.battery.map(|c| look.rest(c)),
+        clock: parts.clock.map(|c| look.rest(c)),
+        ..DockParts::default()
+    };
     if let (Some(cell), Some(open)) = (parts.chevron, scene.chevron) {
         p.icon(chevron_glyph(side, open), cell, CHEVRON * look.icons, theme.text);
     }
     for (cell, bmp) in parts.tray.iter().zip(&scene.tray) {
-        if let Some(bmp) = bmp {
+        if let Some(bmp) = bmp.as_ref().filter(|_| !shade) {
             p.crisp_image(bmp, centred(*cell, TRAY_ICON * look.icons));
         }
     }
@@ -1026,9 +1283,6 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
         clock(p, cell, theme, now, look.icons);
     }
-    if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
-        p.round_rect(desktop_mark(cell, side), 1.0, faint);
-    }
 }
 
 /// The "Show desktop" strip's short line across the dock, like the divider.
@@ -1053,12 +1307,17 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
         None
     };
     let zoom = look.zoom(cell);
-    if let Some(c) = back {
-        p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
+    let (live, icon) = look.app(cell);
+    // Large icons have no square behind them, unless it has something to say.
+    match back {
+        Some(c) if look.own.is_none() => p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c),
+        Some(c) if t.flashing => p.round_rect(RectF { x: icon.x - 4.0, y: icon.y - 4.0, w: icon.w + 8.0, h: icon.h + 8.0 }, icon.w * 0.25, c),
+        _ => {}
     }
-    let icon = centred(cell, ICON * zoom);
+    let zoom = look.own.map_or(zoom, |own| icon.w / own);
     match (&t.icon, &t.large) {
-        (_, Some(large)) if zoom >= ZOOM_MIN => p.scaled_image(large, icon),
+        (_, Some(large)) if zoom >= ZOOM_MIN || look.own.is_some() => p.scaled_image(large, icon),
+        (Some(bmp), _) if look.own.is_some() => p.scaled_image(bmp, icon),
         (Some(bmp), _) => p.crisp_image(bmp, icon),
         (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom, theme.subtext),
     }
@@ -1070,7 +1329,7 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     }
     if t.running {
         let c = if t.active { accent } else { theme.subtext };
-        let pill = pill_rect(cell, side, t.active, zoom);
+        let pill = if look.own.is_some() { edge_pill(live, side, t.active) } else { pill_rect(cell, side, t.active, zoom) };
         p.round_rect(pill, PILL_THICK / 2.0, c);
     }
 }
@@ -1156,6 +1415,19 @@ fn pill_rect(cell: RectF, side: Side, active: bool, zoom: f32) -> RectF {
     }
 }
 
+/// The running pill under a large icon: close to the glass's own edge.
+fn edge_pill(cell: RectF, side: Side, active: bool) -> RectF {
+    const IN: f32 = 3.0;
+    let len = if active { PILL_ACTIVE } else { PILL_THICK + 1.0 };
+    let (x, y) = (cell.x + (cell.w - len) / 2.0, cell.y + (cell.h - len) / 2.0);
+    match side {
+        Side::Bottom => RectF { x, y: cell.y + cell.h - IN - PILL_THICK, w: len, h: PILL_THICK },
+        Side::Top => RectF { x, y: cell.y + IN, w: len, h: PILL_THICK },
+        Side::Left => RectF { x: cell.x + IN, y, w: PILL_THICK, h: len },
+        Side::Right => RectF { x: cell.x + cell.w - IN - PILL_THICK, y, w: PILL_THICK, h: len },
+    }
+}
+
 /// The logo's colour: the accent, the words' colour, or Windows' blue.
 fn logo_colour(logo: StartLogo, accent: Rgba, text: Rgba) -> Rgba {
     match logo {
@@ -1165,11 +1437,9 @@ fn logo_colour(logo: StartLogo, accent: Rgba, text: Rgba) -> Rgba {
     }
 }
 
-/// Arc's letter a on its tile, centred in the Start cell: a ring and a
-/// straight line beside it.
-fn arc_logo(p: &mut Painter, cell: RectF, c: Rgba, zoom: f32) {
-    let size = ICON * zoom;
-    let tile = RectF { x: cell.x + (cell.w - size) / 2.0, y: cell.y + (cell.h - size) / 2.0, w: size, h: size };
+/// Arc's letter a on its tile: a ring and a straight line beside it.
+fn arc_logo(p: &mut Painter, tile: RectF, c: Rgba) {
+    let size = tile.w;
     p.round_rect(tile, size * 0.24, c);
     p.sheen(tile, size * 0.24, Rgba(0xFF, 0xFF, 0xFF, 0xFF), 0x30);
     let light = 0.2126 * f32::from(c.0) + 0.7152 * f32::from(c.1) + 0.0722 * f32::from(c.2) > 110.0;
@@ -1687,7 +1957,7 @@ mod tests {
                 desktop_line: true,
                 highlight: true,
             };
-            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS };
+            let look = Look { theme: &theme, side: Side::Bottom, lens, spread: None, own: None, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS };
             paint(p, &parts, RectF { x: 0.0, y: 0.0, w, h: THICK }, &scene, &look);
         });
     }

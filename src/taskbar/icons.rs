@@ -226,6 +226,11 @@ pub fn native_icon_px(dip: f32, scale: f32) -> i32 {
     STOCK_PX.into_iter().min_by(|a, b| off(*a).total_cmp(&off(*b)).then(b.cmp(a))).unwrap_or(24)
 }
 
+/// The least of the shell's sizes that needs no enlarging for a `dip` slot.
+pub fn large_icon_px(dip: f32, scale: f32) -> i32 {
+    [48, 64, 96, 128].into_iter().find(|s| *s as f32 >= dip * scale).unwrap_or(256)
+}
+
 /// BGRA pixels with their colour multiplied by their alpha. The shell hands
 /// out both kinds without saying which; only plain alpha has a colour
 /// brighter than its alpha.

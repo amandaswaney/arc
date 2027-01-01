@@ -1,3 +1,26 @@
+# Arc: notes for coding agents
+
+Arc is a fork of PixelPerch 1.4.2 for one person's own PC. What follows this
+chapter describes PixelPerch; where the two differ, this chapter goes.
+
+- **Owner's decisions**: liquid glass everywhere (the dock clearest,
+  `render::Layer`), one floating dock that is never full width and tucks away
+  under maximised windows, icons that push each other apart (`lens::Spread`),
+  the genie (`taskbar/genie.rs`), characters that stay inside the closed notch
+  (`characters.rs`, `render/stage.rs`) and leave a French word (`words.rs`),
+  undo close (`offer_again` in `taskbar/mod.rs`), window memory (`remember.rs`).
+  These go before the "declined" lists below. No file manager.
+- **Light**: nothing of these polls. Keep it so.
+- **Blur**: `render::blur_behind` also asks whether Windows draws effects at
+  all. Asking for the host backdrop when it doesn't gives a solid black.
+- **The dock's window is larger than its glass** while icons can grow past it:
+  `Bar::dock` is the glass, `Bar::rect` the window, `Bar::frame` what others
+  should ask for. Its region lets the pointer through beside the glass.
+- **Crash reports** (`crash.rs`), the updater is off (`update/mod.rs`).
+- **Built on Linux**: `scripts/build.sh`. **Tried on Windows by GitHub**: push
+  to the branch `windows-check`; pictures come back on `windows-shots`.
+- Licences of what was taken over: `THIRD-PARTY.md`.
+
 # PixelPerch: notes for coding agents and contributors
 
 A Dynamic-Island-style notch, a taskbar replacement ("the dock"), and since

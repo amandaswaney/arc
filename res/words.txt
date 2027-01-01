@@ -1,0 +1,606 @@
+# The French words Arc's characters bring: word, meaning and example, with a tab between.
+# Change them as you like, or put an Anki export here (Notes in Plain Text).
+# 600 words for the TEF and TCF Canada, from FRvc (github.com/EllenSyuu/FRvc),
+# Copyright 2026 Ziyi Zhou, Apache License 2.0. Changed: one file, English meanings only.
+# B1
+la garantie	the warranty, the guarantee	L'ordinateur est encore sous garantie, donc la réparation ne vous coûtera rien.
+le reçu	the receipt	Gardez votre reçu : sans lui, le magasin refusera tout échange.
+le rabais	the discount (Québec)	Avec la carte étudiante, on obtient un rabais de dix pour cent.
+la caisse	the checkout, the cash register	Il n'y avait qu'une seule caisse ouverte, et l'attente semblait interminable.
+le vendeur	the salesperson	Le vendeur m'a conseillé un modèle moins cher, mais tout aussi performant.
+la livraison	the delivery	La livraison est offerte pour toute commande de plus de cinquante dollars.
+le colis	the parcel, the package	Mon colis devait arriver mardi, mais il est encore bloqué à l'entrepôt.
+les soldes	the sales	Pendant les soldes d'après Noël, les magasins sont pris d'assaut.
+le service après-vente	the after-sales service	J'ai contacté le service après-vente, qui m'a promis un appareil de remplacement.
+la taxe de vente	the sales tax	Au Québec, le prix affiché en magasin n'inclut généralement pas la taxe de vente.
+le centre commercial	the shopping centre, the mall	Le samedi, le centre commercial est bondé ; je préfère y aller en semaine.
+le nettoyeur	the dry cleaner (Québec)	J'ai déposé mon manteau chez le nettoyeur ; il sera prêt vendredi.
+échanger	to exchange	Ces chaussures sont trop petites ; je voudrais les échanger contre une pointure plus grande.
+magasiner	to go shopping (Québec)	Avant Noël, nous allons magasiner ensemble au centre-ville.
+commander	to order	J'ai commandé une lampe en ligne, mais elle est arrivée cassée.
+rembourser	to refund, to pay back	Le magasin a accepté de me rembourser intégralement, car l'article ne fonctionnait pas.
+défectueux	defective, faulty	Si le produit est défectueux, vous avez trente jours pour le rapporter.
+gratuit	free (of charge)	L'emballage cadeau est gratuit pendant tout le mois de décembre.
+faire la file	to stand in line (Québec)	Nous avons dû faire la file pendant une heure pour entrer dans la boutique.
+en rupture de stock	out of stock	Désolée, ce modèle est en rupture de stock, mais nous pouvons vous le commander.
+l'agriculteur	the farmer	L'agriculteur vend ses légumes directement aux familles du village.
+la récolte	the harvest	Cette année, la récolte de pommes a été excellente grâce au beau temps.
+l'élevage	livestock farming, breeding	L'élevage de vaches laitières est très répandu dans cette région.
+le troupeau	the herd, the flock	Le berger ramène le troupeau de moutons avant la nuit.
+l'animal de compagnie	the pet	Dans cet immeuble, les locataires n'ont pas le droit d'avoir un animal de compagnie.
+le vétérinaire	the vet	Il faut emmener le chat chez le vétérinaire pour son vaccin annuel.
+le champ	the field	Les champs de maïs s'étendent jusqu'à l'horizon.
+le marché fermier	the farmers' market	Le samedi, j'achète mes légumes au marché fermier.
+l'agriculture biologique	organic farming	L'agriculture biologique n'utilise pas de pesticides de synthèse.
+le poulailler	the henhouse	Mes grands-parents gardaient quelques poules dans un poulailler derrière la maison.
+l'abeille	the bee	Sans les abeilles, de nombreuses cultures ne seraient pas pollinisées.
+la cabane à sucre	the sugar shack (Québec)	Chaque printemps, nous allons manger à la cabane à sucre en famille.
+cultiver	to grow, to farm	Ils cultivent des tomates et des courges dans un jardin communautaire.
+semer	to sow	Les agriculteurs sèment le blé dès que la terre est assez sèche.
+nourrir	to feed	Les enfants ont aidé à nourrir les lapins pendant la visite de la ferme.
+traire	to milk	Il faut traire les vaches deux fois par jour, même le dimanche.
+sauvage	wild	Nous avons aperçu un renard sauvage au bord de la route.
+fertile	fertile	Les terres de la vallée sont très fertiles.
+être en voie de disparition	to be endangered	Cette espèce de tortue est en voie de disparition.
+à la campagne	in the countryside	Après leur retraite, ils sont partis vivre à la campagne.
+la cheville	the ankle	Elle s'est tordu la cheville en descendant l'escalier.
+le poignet	the wrist	À force de taper à l'ordinateur, j'ai mal au poignet droit.
+l'épaule	the shoulder	Il porte toujours son sac sur une seule épaule, ce qui lui fait mal au dos.
+le genou	the knee	Après la randonnée, mon genou gauche était gonflé et douloureux.
+la colonne vertébrale	the spine	Une mauvaise chaise de bureau peut abîmer la colonne vertébrale à long terme.
+les poumons	the lungs	Arrêter de fumer permet aux poumons de se régénérer peu à peu.
+le cerveau	the brain	Le cerveau a besoin de sommeil pour bien retenir ce qu'on apprend.
+la peau	the skin	En hiver, l'air sec rend ma peau très sensible.
+les articulations	the joints	Quand il fait froid, ma grand-mère se plaint de douleurs aux articulations.
+le rythme cardiaque	the heart rate	Sa montre mesure son rythme cardiaque pendant qu'il court.
+la posture	the posture	Le physiothérapeute m'a conseillé de corriger ma posture devant l'écran.
+la gorge	the throat	J'ai la gorge irritée depuis que je dors avec la fenêtre ouverte.
+respirer	to breathe	Quand tu te sens stressé, essaie de respirer lentement par le nez.
+avaler	to swallow	Avec cette angine, il a du mal à avaler même un peu d'eau.
+transpirer	to sweat	En juillet, il fait si humide qu'on transpire sans même bouger.
+se gratter	to scratch (oneself)	Les piqûres de moustique me démangent, mais j'essaie de ne pas me gratter.
+essoufflé	out of breath	J'ai monté l'escalier en courant et je suis arrivée en haut complètement essoufflée.
+enflé	swollen	Après un vol de douze heures, j'avais les pieds enflés.
+se casser la jambe	to break one's leg	Mon cousin s'est cassé la jambe en faisant du ski.
+avoir le nez bouché	to have a stuffy nose	Avec ce rhume, Paul a le nez bouché et ne sent plus rien.
+la recette	the recipe	J'ai suivi la recette à la lettre, mais le gâteau est encore trop sec.
+l'ingrédient	the ingredient	Il me manque un ingrédient ; je descends vite au dépanneur du coin.
+la poêle	the frying pan	Faites chauffer un peu d'huile dans une grande poêle avant d'ajouter les oignons.
+la casserole	the saucepan, the pot	Les pâtes cuisent dans la casserole pendant que je prépare la sauce.
+le four	the oven	Préchauffez le four à 180 degrés pendant une dizaine de minutes.
+le plat principal	the main course	Comme plat principal, le restaurant propose du saumon ou un risotto aux champignons.
+l'entrée	the starter, the appetizer	En entrée, nous avons pris une soupe aux légumes faite maison.
+les restes	the leftovers	J'apporte souvent les restes du souper pour mon dîner du lendemain.
+la portion	the portion, the serving	Les portions sont si généreuses qu'on pourrait partager un seul plat à deux.
+le goût	the taste, the flavour	Cette soupe n'a pas beaucoup de goût ; ajoute un peu de sel.
+les produits laitiers	dairy products	Mon fils est intolérant au lactose, donc il évite les produits laitiers.
+l'allergie alimentaire	the food allergy	Avant de commander, signalez au serveur toute allergie alimentaire dans votre groupe.
+mélanger	to mix, to stir	Mélangez la farine et le sucre, puis ajoutez les œufs un par un.
+éplucher	to peel	Pendant que j'épluche les pommes de terre, peux-tu couper les carottes ?
+goûter	to taste	Goûte la sauce et dis-moi s'il faut encore du poivre.
+réchauffer	to reheat, to warm up	Tu peux réchauffer ton assiette au micro-ondes pendant deux minutes.
+épicé	spicy	Ce curry est trop épicé pour les enfants ; je vais leur préparer autre chose.
+végétarien	vegetarian	La cafétéria de l'école offre maintenant un menu végétarien tous les jours.
+mettre la table	to set the table	Les invités arrivent dans dix minutes ; peux-tu mettre la table, s'il te plaît ?
+faire la vaisselle	to do the dishes	Ce soir, c'est ton tour de faire la vaisselle ; moi, j'ai cuisiné.
+la colère	anger	Il est parti en claquant la porte, rouge de colère.
+la fierté	pride	Les parents de Léa ont assisté à la remise des diplômes avec beaucoup de fierté.
+la honte	shame, embarrassment	Au début, j'avais honte de mon accent, mais maintenant j'ose parler.
+la jalousie	jealousy	Sa jalousie envers son frère cadet a duré toute son enfance.
+l'inquiétude	worry, concern	Votre inquiétude est normale, mais les résultats sont très bons.
+la déception	disappointment	À l'annonce des résultats, on lisait la déception sur son visage.
+la confiance en soi	self-confidence	Faire du théâtre l'a aidée à développer sa confiance en soi.
+le soulagement	relief	Quand l'avion a atterri, j'ai poussé un soupir de soulagement.
+l'humeur	the mood	Le manque de lumière en hiver influence beaucoup mon humeur.
+le caractère	personality, temperament	Mon père a un caractère calme, alors que ma mère s'emporte facilement.
+la timidité	shyness	À cause de sa timidité, il n'ose pas prendre la parole en réunion.
+le sens de l'humour	the sense of humour	Ce qui me plaît chez elle, c'est son sens de l'humour.
+s'inquiéter	to worry	Ne t'inquiète pas, je t'appelle dès que j'arrive.
+se fâcher	to get angry	Elle s'est fâchée parce que personne ne l'avait prévenue du changement.
+décevoir	to disappoint	Le film m'a beaucoup déçu parce que la fin était trop prévisible.
+rassurer	to reassure	Le sourire de l'infirmière a rassuré le petit garçon avant le vaccin.
+têtu	stubborn	Mon frère est tellement têtu qu'il ne reconnaît jamais ses erreurs.
+susceptible	touchy, easily offended (false friend)	Fais attention à ce que tu dis, il est très susceptible ces temps-ci.
+avoir le cafard	to feel down, to have the blues	Depuis que ses amis sont partis, elle a le cafard le dimanche soir.
+garder son calme	to keep calm	Même devant un client impoli, elle a su garder son calme.
+à côté de	next to	La pharmacie est juste à côté de la boulangerie.
+en face de	opposite, across from	J'habite en face de la bibliothèque municipale.
+au bout de	at the end of	Le bureau d'accueil est au bout de ce couloir, sur votre gauche.
+le long de	along	Une piste cyclable passe le long de la rivière.
+au-dessus de	above	Mettez vos bagages dans le compartiment au-dessus de votre siège.
+au-dessous de	below, under	En janvier, la température reste souvent au-dessous de zéro.
+à l'intérieur de	inside	Il est interdit de fumer à l'intérieur de l'édifice.
+à proximité de	near, close to	Nous cherchons un logement à proximité de l'école des enfants.
+autour de	around	Les voisins se sont réunis autour de la table pour la fête de quartier.
+ailleurs	elsewhere	Ce magasin est trop cher ; je vais chercher ailleurs.
+partout	everywhere	J'ai cherché mes clés partout, mais je ne les trouve pas.
+là-bas	over there	Tu vois le grand bâtiment gris ? Le bureau de poste est là-bas.
+le coin	the corner; the area	Il y a un petit café au coin de la rue.
+l'endroit	the place, the spot	Ce parc est l'endroit idéal pour pique-niquer en été.
+les environs	the surrounding area	Nous avons visité Québec et ses environs pendant les vacances.
+le carrefour	the intersection, the crossroads	Tournez à droite au prochain carrefour, puis continuez tout droit.
+le trottoir	the sidewalk	En hiver, les trottoirs sont souvent glissants.
+l'étage	the floor, the storey	Cet immeuble compte six étages et un stationnement souterrain.
+se trouver	to be located	Le centre communautaire se trouve à deux rues d'ici.
+se diriger	to head (towards)	Après le cours, les étudiants se sont dirigés vers la cafétéria.
+le sous-sol	the basement	Nous avons transformé le sous-sol en salle de jeux pour les enfants.
+la salle de bain	the bathroom	La salle de bain est petite, mais elle a été entièrement rénovée l'an dernier.
+le salon	the living room	Le soir, toute la famille se retrouve au salon pour regarder un film.
+le placard	the cupboard, the closet	Range les serviettes propres dans le placard du couloir, sur l'étagère du haut.
+le lave-vaisselle	the dishwasher	Le lave-vaisselle fait un bruit bizarre depuis hier ; il faudra le faire vérifier.
+la laveuse	the washing machine (Québec)	L'appartement est équipé d'une laveuse et d'une sécheuse au sous-sol.
+le robinet	the tap, the faucet	Le robinet de la cuisine goutte toute la nuit et m'empêche de dormir.
+la fuite	the leak	Le plombier a trouvé une fuite sous l'évier de la cuisine.
+la prise de courant	the electrical outlet, the socket	Il n'y a qu'une prise de courant dans la chambre, alors j'ai acheté une rallonge.
+le plombier	the plumber	Le plombier ne peut venir que jeudi matin, entre huit heures et midi.
+les travaux	the renovation work, the construction work	Les travaux dans la cuisine devraient durer environ trois semaines.
+l'outil	the tool	Prête-moi tes outils, je voudrais monter cette étagère moi-même.
+réparer	to repair, to fix	Mon voisin m'a aidé à réparer la porte du garage sans rien me demander.
+repeindre	to repaint	Avant d'emménager, nous avons repeint toutes les chambres en blanc.
+brancher	to plug in	As-tu bien branché le grille-pain ? Il ne chauffe pas du tout.
+ranger	to tidy up, to put away	Les enfants doivent ranger leur chambre avant d'aller jouer dehors.
+lumineux	bright, full of light	Le salon est très lumineux grâce à ses grandes fenêtres orientées au sud.
+spacieux	spacious, roomy	Leur nouvelle cuisine est spacieuse : on peut y manger à six sans problème.
+être en panne	to be broken down, to be out of order	Le réfrigérateur est en panne et tout ce qu'il contient risque de se gâter.
+faire appel à	to call on, to hire (a professional)	Pour l'électricité, il vaut mieux faire appel à un professionnel qualifié.
+la moitié	half	Plus de la moitié des participants viennent d'autres provinces.
+le quart	a quarter	Le loyer représente à lui seul le quart de mon salaire.
+environ	about, approximately	Il faut environ trois heures pour aller de Montréal à Québec en voiture.
+une dizaine	about ten	Une dizaine de personnes attendaient déjà devant la porte.
+une centaine	about a hundred	Le festival a accueilli une centaine de bénévoles cette année.
+le poids	the weight	Le poids de chaque valise ne doit pas dépasser vingt-trois kilos.
+la largeur	the width	La largeur de cette porte est de quatre-vingts centimètres : le réfrigérateur ne passera pas.
+la longueur	the length	La longueur de la piste cyclable est de douze kilomètres.
+la hausse	the rise, the increase	La hausse des loyers inquiète beaucoup de familles.
+la baisse	the drop, the decrease	On observe une légère baisse du nombre d'accidents sur cette route.
+le pourcentage	the percentage	Quel pourcentage de vos revenus consacrez-vous au logement ?
+la quantité	the quantity, the amount	Nous jetons une grande quantité de nourriture chaque semaine.
+la moyenne	the average	La moyenne de la classe à l'examen est de soixante-douze sur cent.
+la majorité	the majority	La majorité des employés préfèrent travailler deux jours par semaine à la maison.
+peser	to weigh	Ce colis pèse presque cinq kilos ; l'envoi coûtera plus cher.
+estimer	to estimate; to consider	On estime que la ville comptera deux millions d'habitants d'ici vingt ans.
+augmenter	to increase, to go up	Le prix de l'épicerie a beaucoup augmenté depuis deux ans.
+diminuer	to decrease, to go down	Grâce au télétravail, le nombre de voitures sur la route a diminué.
+à peine	barely, hardly	Il reste à peine dix minutes avant le départ du train.
+le double	double, twice as much	En haute saison, le billet d'avion coûte le double.
+la correspondance	the connection (transfer)	À la gare, je n'ai que dix minutes pour prendre ma correspondance.
+le retard	the delay	Le train a eu quarante minutes de retard à cause d'une panne.
+le titre de transport	the transit ticket or fare card	Achetez votre titre de transport à la machine avant de monter dans le train.
+la contravention	the (parking or traffic) ticket	J'ai reçu une contravention parce que je m'étais garé devant une borne-fontaine.
+la station-service	the gas station	On s'arrête à la prochaine station-service pour acheter de l'eau.
+le billet aller-retour	the return (round-trip) ticket	Un billet aller-retour pour Québec coûte moins cher si on réserve tôt.
+le quai	the platform	Le train pour Ottawa part du quai numéro trois.
+la ceinture de sécurité	the seat belt	En voiture, tous les passagers doivent attacher leur ceinture de sécurité.
+le vélo en libre-service	the bike share	Le vélo en libre-service est très pratique pour les petits trajets en été.
+la limite de vitesse	the speed limit	Sur l'autoroute, la limite de vitesse est de cent kilomètres à l'heure.
+le détour	the detour	À cause des travaux, l'autobus fait un détour par la rue voisine.
+l'horaire	the timetable, the schedule	Consultez l'horaire en ligne avant de partir, car il change le dimanche.
+se garer	to park	Il est difficile de se garer au centre-ville le samedi.
+valider	to validate (a ticket)	N'oubliez pas de valider votre carte en montant dans l'autobus.
+annuler	to cancel	Notre vol a été annulé à cause de la tempête.
+dépasser	to pass, to overtake	Il est interdit de dépasser un autobus scolaire dont les feux clignotent.
+bondé	packed, crowded	Le métro était tellement bondé que j'ai attendu le suivant.
+ponctuel	punctual, on time	Les trains de banlieue sont généralement ponctuels le matin.
+faire le plein	to fill up (the tank)	Pense à faire le plein avant de partir, la route est longue.
+faire du pouce	to hitchhike (Québec)	Autrefois, beaucoup d'étudiants faisaient du pouce pour voyager l'été.
+les vêtements	clothes	Je donne les vêtements que mes enfants ne portent plus à un organisme du quartier.
+la taille	the size (clothing)	Ce pantalon est trop serré ; l'avez-vous dans la taille au-dessus ?
+la pointure	the shoe size	Je connais ma pointure au Canada, mais je n'arrive jamais à la convertir en taille européenne.
+le manteau	the coat	À Montréal, un bon manteau d'hiver est un investissement indispensable.
+les bottes	boots	Mes bottes ne sont pas imperméables, alors j'ai les pieds mouillés dès qu'il neige.
+la tuque	the knit winter hat (Québec)	Mets ta tuque et tes mitaines, il fait moins vingt dehors !
+la cabine d'essayage	the fitting room	La cabine d'essayage se trouve au fond du magasin, à droite des caisses.
+le tissu	the fabric	Ce tissu est très doux, mais il se froisse facilement.
+la tenue	the outfit	Pour l'entrevue, choisissez une tenue simple et soignée.
+la coiffure	the hairstyle	Tu as changé de coiffure ? Les cheveux courts te vont très bien.
+le style	the style	Elle a un style décontracté : jean, espadrilles et chemise en lin.
+le maillot de bain	the swimsuit	N'oublie pas ton maillot de bain : l'hôtel a une piscine chauffée.
+essayer	to try on	Est-ce que je peux essayer cette veste en taille moyenne ?
+porter	to wear	Au bureau, la plupart des employés portent des vêtements confortables.
+s'habiller	to get dressed, to dress	Le dimanche, je m'habille sans réfléchir : un vieux chandail et un jean.
+repasser	to iron	Il faut repasser cette chemise, elle est toute froissée.
+élégant	elegant	Pour le mariage de ma sœur, j'ai trouvé une robe élégante à un prix raisonnable.
+démodé	old-fashioned, out of fashion	Mon père trouve mes chemises à fleurs démodées, mais moi, je les adore.
+être à la mode	to be in fashion	Les vêtements d'occasion sont à la mode chez les jeunes qui veulent consommer autrement.
+aller bien à	to suit (someone)	Cette couleur va bien à ton teint ; tu devrais la porter plus souvent.
+le paysage	the landscape, the scenery	Du haut de la colline, le paysage est magnifique, surtout à l'automne.
+la tempête de neige	the snowstorm	La tempête de neige a paralysé la ville pendant deux jours.
+le verglas	black ice, freezing rain	Attention, il y a du verglas sur les trottoirs ce matin.
+la canicule	the heat wave	Pendant la canicule, la ville a gardé les piscines ouvertes jusqu'à minuit.
+l'inondation	the flood	Les fortes pluies ont causé des inondations dans plusieurs quartiers.
+la météo	the weather forecast	Selon la météo, il va pleuvoir toute la fin de semaine.
+le lever du soleil	the sunrise	Nous sommes partis très tôt pour voir le lever du soleil sur le lac.
+la vague de froid	the cold snap	Une vague de froid est attendue dans tout le Québec la semaine prochaine.
+le sentier	the trail, the path	Ce sentier traverse la forêt jusqu'à une petite chute.
+l'orage	the thunderstorm	Un violent orage a privé des milliers de foyers d'électricité.
+le tremblement de terre	the earthquake	Un léger tremblement de terre a été ressenti dans la région hier soir.
+la fonte des neiges	the snowmelt	Chaque avril, la fonte des neiges fait monter le niveau de la rivière.
+geler	to freeze	Il a tellement gelé cette nuit que le lac est couvert de glace.
+fondre	to melt	La neige fond vite dès que le soleil revient en mars.
+s'abriter	to take shelter	Nous nous sommes abrités sous un pont pendant l'averse.
+souffler	to blow (wind)	Le vent soufflait si fort que les arbres pliaient.
+ensoleillé	sunny	Demain, la journée sera ensoleillée mais assez fraîche.
+humide	humid, damp	L'été à Montréal est souvent chaud et humide.
+il fait un temps de chien	the weather is awful	Reste à la maison, il fait un temps de chien aujourd'hui !
+pleuvoir à verse	to pour (with rain)	Il pleut à verse depuis ce matin, prends ton parapluie.
+le breuvage	the drink, beverage (France: la boisson)	Le repas du midi est servi avec un breuvage chaud ou froid, au choix.
+la fin de semaine	the weekend (France: le week-end)	Qu'est-ce que tu as fait en fin de semaine ?
+le dépanneur	the convenience store, corner store	Je vais au dépanneur du coin acheter du lait.
+le déjeuner	breakfast (France: le petit-déjeuner)	Au Québec, on prend le déjeuner le matin, avant de partir travailler.
+le dîner	lunch (France: le déjeuner)	Au bureau, nous avons une heure pour le dîner, de midi à treize heures.
+le souper	dinner, supper (France: le dîner)	Le souper est prêt ; tout le monde à table !
+c'est plate	it's boring; too bad (France: c'est ennuyeux, dommage)	C'est plate, le spectacle a été annulé à cause de la pluie.
+avoir de la misère à	to have a hard time (France: avoir du mal à)	J'ai de la misère à comprendre les gens quand ils parlent vite.
+la blonde	the girlfriend (France: la copine)	Il est venu à la fête avec sa blonde, qui vient d'arriver de Lyon.
+le chum	the boyfriend; buddy (France: le copain)	Mon chum et moi, nous cherchons un appartement plus grand.
+le cellulaire	the cell phone (France: le portable)	Je t'envoie l'adresse par texto sur ton cellulaire.
+les mitaines	mittens (France: les moufles)	Il fait moins vingt : n'oublie pas ta tuque et tes mitaines !
+le traversier	the ferry (France: le ferry, le bac)	On prend le traversier pour aller de Québec à Lévis.
+être tanné de	to be fed up with (France: en avoir assez de)	Je suis tanné de pelleter de la neige tous les matins.
+bienvenue	you're welcome, in reply to merci (France: de rien)	Quand on lui dit merci, la caissière répond toujours « Bienvenue ! »
+jaser	to chat (France: bavarder)	Après le cours, on est restés une heure à jaser au café.
+l'aubaine	the bargain, the good deal	À ce prix-là, ce manteau d'hiver est une vraie aubaine !
+le bleuet	the blueberry (France: la myrtille)	En août, nous allons cueillir des bleuets au Lac-Saint-Jean.
+la poudrerie	blowing snow	Avec la poudrerie, on ne voyait plus la route.
+le chandail	the sweater, the top (France: le pull)	Mets un chandail chaud, il fait frais ce soir.
+le conjoint de fait	the common-law partner (Canada)	Sur le formulaire, j'ai indiqué mon conjoint de fait comme personne à joindre.
+les beaux-parents	the in-laws	Cette année, nous passons Noël chez mes beaux-parents à Sherbrooke.
+le demi-frère	the half-brother, the stepbrother	Mon demi-frère a dix ans de moins que moi, mais nous adorons jouer au hockey ensemble.
+la famille recomposée	the blended family	Dans notre famille recomposée, les enfants ont vite appris à vivre ensemble.
+la garde partagée	shared custody (Québec; France: la garde alternée)	Depuis le divorce, les enfants sont en garde partagée une semaine sur deux.
+l'enfant unique	the only child	Comme elle est enfant unique, elle a toujours rêvé d'avoir une sœur.
+les petits-enfants	the grandchildren	Mes grands-parents gardent leurs petits-enfants tous les mercredis après l'école.
+la dispute	the argument, the quarrel	Après une dispute au sujet des tâches ménagères, ils ont fait une liste.
+l'amitié	friendship	Notre amitié a commencé sur les bancs de l'école primaire.
+le congé parental	the parental leave	Il a pris un congé parental de cinq semaines à la naissance de sa fille.
+la rupture	the breakup	Après leur rupture, ils sont quand même restés de bons amis.
+la belle-sœur	the sister-in-law	Ma belle-sœur m'a aidée à organiser la fête d'anniversaire de mon frère.
+gâter	to spoil (a person)	Ma tante gâte beaucoup ses neveux : elle leur apporte toujours des cadeaux.
+se réconcilier	to make up, to reconcile	Les deux sœurs ont fini par se réconcilier après des années de silence.
+se séparer	to separate, to split up	Mes parents se sont séparés quand j'avais douze ans.
+fréquenter	to spend time with, to see (someone)	Au cégep, je fréquentais surtout des étudiants venus d'autres pays.
+célibataire	single	Mon cousin est encore célibataire, et ses parents s'en inquiètent un peu.
+proche	close	Je suis très proche de ma grand-mère, alors je l'appelle chaque semaine.
+s'entendre bien avec	to get along well with	Je m'entends bien avec mes colocataires, même si nous sommes très différents.
+garder le contact	to keep in touch	Grâce aux appels vidéo, nous gardons le contact avec la famille restée au pays.
+l'entraînement	the training, the workout	Mon entraînement de natation commence à six heures du matin.
+l'échauffement	the warm-up	Ne saute jamais l'échauffement, sinon tu risques de te blesser.
+la blessure	the injury	Une blessure au genou l'a empêché de jouer pendant toute la saison.
+le tournoi	the tournament	Notre équipe de volleyball a remporté le tournoi régional samedi dernier.
+l'entraîneur	the coach	L'entraîneur a félicité les joueurs malgré la défaite.
+la compétition	the competition	Elle se prépare pour sa première compétition régionale de patinage artistique.
+l'endurance	endurance, stamina	Courir trois fois par semaine améliore beaucoup l'endurance.
+la musculation	weight training	Il fait de la musculation deux fois par semaine pour renforcer son dos.
+le vestiaire	the locker room, the changing room	Les joueurs se sont changés rapidement dans le vestiaire avant le match.
+l'arbitre	the referee	L'arbitre a sifflé la fin du match sous les applaudissements du public.
+la course à pied	running	La course à pied est un sport simple qui ne coûte presque rien.
+les courbatures	muscle aches, stiffness	Le lendemain de mon premier cours de yoga, j'avais des courbatures partout.
+s'entraîner	to train, to work out	Pour préparer le marathon, elle s'entraîne quatre fois par semaine.
+s'étirer	to stretch	Prenez le temps de vous étirer après chaque séance de course.
+encourager	to cheer on, to encourage	Toute la famille est venue encourager mon frère pendant la finale.
+se dépasser	to push oneself, to surpass oneself	Ce que j'aime dans l'escalade, c'est l'occasion de me dépasser.
+sportif	sporty, athletic	Ma sœur est très sportive : elle fait du vélo, du ski et du soccer.
+sédentaire	sedentary	Un mode de vie sédentaire augmente les risques de maladies cardiaques.
+battre un record	to break a record	Le jeune nageur a battu le record provincial du 100 mètres.
+marquer un but	to score a goal	Elle a marqué un but dans les dernières secondes du match.
+dorénavant	from now on	Dorénavant, les réunions commenceront à neuf heures précises.
+autrefois	in the past, formerly	Autrefois, on traversait le fleuve en bateau pour aller travailler en ville.
+la veille	the day before, the eve	La veille de l'examen, il vaut mieux se coucher tôt.
+le lendemain	the next day	Elle a envoyé sa candidature lundi et on l'a appelée le lendemain.
+au fur et à mesure	as you go, progressively	Notez les mots nouveaux au fur et à mesure que vous lisez le texte.
+d'ici là	by then, in the meantime	Le résultat arrivera en mars ; d'ici là, continuez à travailler votre oral.
+désormais	from now on, henceforth	Le bureau est désormais ouvert le samedi matin.
+auparavant	before, previously	Il travaillait auparavant dans une banque à Lyon.
+aussitôt	immediately, at once	En voyant la neige, les enfants sont aussitôt sortis jouer dehors.
+la durée	the length, the duration	La durée du contrat est d'un an, avec une période d'essai de trois mois.
+l'échéance	the deadline, the due date	L'échéance approche : il reste seulement deux jours pour payer la facture.
+à l'avance	in advance	Pour ce restaurant, il faut réserver plusieurs semaines à l'avance.
+tout à coup	suddenly	Nous marchions tranquillement quand, tout à coup, l'orage a éclaté.
+de temps en temps	from time to time	Je regarde de temps en temps les nouvelles en français pour m'entraîner.
+tôt ou tard	sooner or later	Si tu ne répares pas la fuite maintenant, tu devras tôt ou tard refaire tout le plafond.
+la décennie	the decade	Le prix des maisons a presque doublé au cours de la dernière décennie.
+à la longue	in the long run, over time	Apprendre une langue demande des efforts, mais c'est payant à la longue.
+durer	to last	Le trajet en autobus dure une quarantaine de minutes.
+s'écouler	to pass, to go by (time)	Trois ans se sont écoulés depuis notre arrivée à Montréal.
+reporter	to postpone	À cause de la tempête, la réunion a été reportée à jeudi.
+le billet d'avion	the plane ticket	J'ai acheté mon billet d'avion trois mois à l'avance pour payer moins cher.
+la valise	the suitcase	Ma valise dépasse de deux kilos le poids autorisé.
+les bagages	the luggage, the baggage	Nous avons attendu nos bagages près d'une heure à l'aéroport.
+l'hébergement	the accommodation, the lodging	Le prix comprend le vol, mais l'hébergement reste à vos frais.
+la réservation	the booking, the reservation	Je ne trouve pas votre réservation ; avez-vous le numéro de confirmation ?
+le vol	the flight	Notre vol a été retardé de trois heures à cause du brouillard.
+l'escale	the stopover, the layover	Le trajet est long : il y a une escale de cinq heures à Paris.
+le décalage horaire	the time difference, jet lag	Avec le décalage horaire, j'ai mis presque une semaine à retrouver le sommeil.
+la douane	customs	À la douane, on m'a demandé si je transportais des aliments.
+l'itinéraire	the itinerary, the route	Nous avons préparé un itinéraire qui fait le tour de la Gaspésie en dix jours.
+le forfait	the package deal	Ce forfait tout compris inclut le vol, l'hôtel et les repas.
+l'auberge de jeunesse	the youth hostel	Pour économiser, nous avons dormi dans une auberge de jeunesse en plein centre.
+réserver	to book, to reserve	Il vaut mieux réserver l'hôtel tôt pendant la haute saison.
+embarquer	to board	Les passagers du vol pour Lyon peuvent maintenant embarquer par la porte douze.
+atterrir	to land	L'avion a atterri à Montréal avec vingt minutes d'avance.
+découvrir	to discover, to explore	Cet été, j'aimerais découvrir les petits villages de la côte.
+touristique	touristy, tourist	Ce quartier est très touristique, donc les restaurants y sont plus chers.
+dépaysant	giving a change of scenery, exotic	Ce séjour en Asie a été vraiment dépaysant pour toute la famille.
+à l'étranger	abroad	Avant de partir à l'étranger, vérifiez la date d'expiration de votre passeport.
+prendre l'avion	to fly, to take a plane	Ma mère a peur de prendre l'avion, alors elle voyage toujours en train.
+# B2
+néanmoins	nevertheless	Le projet a pris du retard ; néanmoins, il devrait être terminé avant l'hiver.
+toutefois	however, yet	Les transports en commun sont pratiques ; ils restent toutefois trop chers pour certains.
+en outre	moreover, furthermore	Ce programme est gratuit ; en outre, il offre un accompagnement personnalisé.
+d'ailleurs	besides, moreover; incidentally	Le vélo est économique ; c'est d'ailleurs le moyen le plus rapide de se déplacer en ville.
+quant à	as for, as regards	Les employés sont satisfaits ; quant à la direction, elle hésite encore.
+certes	admittedly, certainly	Certes, la voiture électrique coûte cher, mais elle permet d'économiser sur l'essence.
+dans la mesure où	insofar as, since	Le télétravail est avantageux dans la mesure où il réduit les déplacements.
+souligner	to stress, to emphasize	L'auteur souligne l'importance de l'activité physique chez les enfants.
+nuancer	to qualify, to add nuance to	Il faut nuancer cette affirmation : tous les jeunes ne passent pas leurs soirées en ligne.
+constater	to observe, to note	On constate que de plus en plus de familles quittent le centre-ville.
+en somme	in short, all in all	En somme, les avantages de ce projet l'emportent sur ses inconvénients.
+ainsi	thus, in this way	Les horaires sont flexibles ; les parents peuvent ainsi concilier travail et famille.
+de plus	moreover, in addition	Ce quartier est calme ; de plus, il est bien desservi par le métro.
+étant donné que	given that	Étant donné que les places sont limitées, il est conseillé de s'inscrire tôt.
+afin de	in order to	La ville a élargi les trottoirs afin de favoriser la marche.
+il n'en demeure pas moins que	the fact remains that	Les prix ont un peu baissé ; il n'en demeure pas moins que le logement reste inabordable pour beaucoup.
+remettre en question	to call into question	Cette étude remet en question l'idée que les écrans nuisent toujours à l'apprentissage.
+l'enjeu	what is at stake, the key issue	L'accès à l'eau potable est un enjeu majeur pour les prochaines décennies.
+l'inconvénient	the drawback, the disadvantage	Le principal inconvénient de ce logement, c'est le bruit de la rue.
+tenir compte de	to take into account	Les décideurs doivent tenir compte de l'avis des citoyens.
+la mise en scène	the staging, direction	La mise en scène de cette pièce est vraiment audacieuse.
+la pièce de théâtre	the play	Nous avons vu une pièce de théâtre très drôle au centre culturel du quartier.
+le metteur en scène	the director (stage or film)	Le metteur en scène a choisi des comédiens amateurs pour les rôles principaux.
+le comédien	the actor	Ce comédien joue aussi bien au théâtre qu'au cinéma.
+la représentation	the performance, the show	La dernière représentation aura lieu samedi soir à vingt heures.
+le public	the audience	À la fin du concert, le public s'est levé pour applaudir.
+l'œuvre	the work (of art)	Cette œuvre a été réalisée par une jeune artiste de Québec.
+le tableau	the painting	Le musée vient d'acquérir un tableau peint au dix-neuvième siècle.
+la chorégraphie	the choreography	Les danseurs ont répété la chorégraphie pendant trois mois avant la première.
+la billetterie	the box office, ticketing	Les places sont en vente à la billetterie du théâtre et en ligne.
+le vernissage	the (exhibition) opening	Elle a invité tous ses amis au vernissage de sa première exposition.
+les arts de la scène	the performing arts	La province a augmenté le financement des arts de la scène cette année.
+applaudir	to applaud	Les spectateurs ont applaudi les musiciens pendant plusieurs minutes.
+répéter	to rehearse; to repeat	La troupe répète tous les mardis soir dans une salle communautaire.
+interpréter	to perform, to play (a role)	Elle interprète le rôle principal avec beaucoup de sensibilité.
+mettre en valeur	to highlight, to show off	L'éclairage met en valeur les sculptures exposées dans la grande salle.
+émouvant	moving, touching	Le spectacle de danse était si émouvant que plusieurs personnes pleuraient.
+primé	award-winning	Ce court métrage primé sera projeté gratuitement au parc ce soir.
+faire salle comble	to sell out, to play to a full house	Pour sa dernière soirée, la pièce a fait salle comble.
+monter sur scène	to go on stage	Il avait le trac avant de monter sur scène pour la première fois.
+la réunion	the meeting	La réunion hebdomadaire a été déplacée à jeudi après-midi.
+l'ordre du jour	the agenda	Le premier point à l'ordre du jour concerne le budget de l'an prochain.
+le compte rendu	the minutes, the report (of a meeting)	Mathieu s'occupe du compte rendu après chaque réunion.
+la date limite	the deadline	La date limite pour remettre le rapport est vendredi midi.
+le gestionnaire	the manager (Québec usage)	Mon gestionnaire m'a confié un nouveau projet avec un client important.
+la tâche	the task	Chaque matin, elle dresse la liste des tâches les plus urgentes.
+la visioconférence	the video conference	Comme la moitié de l'équipe travaille à distance, la rencontre se fera en visioconférence.
+le rapport	the report	Le rapport annuel doit être approuvé par la direction avant sa publication.
+l'équipe	the team	Notre équipe compte six personnes réparties entre Montréal et Québec.
+le congé	the leave, the day off	J'ai pris deux jours de congé pour m'occuper de mon déménagement.
+le service	the department	Adressez votre demande au service des ressources humaines.
+la charge de travail	the workload	Depuis le départ de son collègue, sa charge de travail a beaucoup augmenté.
+déléguer	to delegate	Un bon gestionnaire sait déléguer certaines responsabilités à son équipe.
+rédiger	to write, to draft	Il a passé l'après-midi à rédiger une proposition pour le client.
+planifier	to plan, to schedule	Nous devons planifier les vacances d'été pour que le bureau reste ouvert.
+collaborer	to collaborate	Les deux services collaborent étroitement sur le lancement du nouveau produit.
+débordé	swamped, overwhelmed (with work)	Elle est débordée depuis le début du mois et rentre tard tous les soirs.
+efficace	efficient, effective	Une réunion courte et bien préparée est souvent plus efficace.
+faire le point	to take stock, to review progress	Nous allons faire le point sur l'avancement du projet vendredi.
+prendre du retard	to fall behind	À cause d'une panne informatique, nous avons pris du retard sur le calendrier.
+l'entreprise	the company, the business	Cette petite entreprise familiale fabrique des meubles depuis trois générations.
+la croissance économique	economic growth	La croissance économique a ralenti au cours du dernier trimestre.
+l'inflation	inflation	À cause de l'inflation, le prix du panier d'épicerie a beaucoup augmenté.
+le chiffre d'affaires	the turnover, the revenue	Grâce aux ventes en ligne, le chiffre d'affaires de la boutique a doublé.
+le bénéfice	the profit	L'usine a réalisé un bénéfice de deux millions de dollars cette année.
+la concurrence	competition	La concurrence entre les épiceries du quartier fait baisser les prix.
+le marché du travail	the labour market	Les jeunes diplômés arrivent sur le marché du travail avec de nouvelles compétences.
+la PME	the SME (small or medium-sized business)	Une PME de quarante employés a remporté le contrat de la ville.
+le secteur	the sector, the industry	Le secteur du tourisme a été durement touché pendant la pandémie.
+la récession	the recession	Pendant une récession, beaucoup d'entreprises réduisent leurs dépenses.
+l'investissement	the investment	L'achat de nouvelles machines représente un investissement important pour l'usine.
+le fournisseur	the supplier	Le restaurant a changé de fournisseur pour acheter des légumes locaux.
+investir	to invest	La direction compte investir dans la formation de son personnel.
+exporter	to export	Cette fromagerie exporte une partie de sa production vers l'Europe.
+fonder	to found, to set up	Deux amies ont fondé une agence de design juste après leurs études.
+gérer	to manage, to run	Elle gère seule la comptabilité et les commandes de son café.
+rentable	profitable	Après deux années difficiles, le commerce est enfin devenu rentable.
+concurrentiel	competitive	Le marché des voitures électriques est devenu très concurrentiel en quelques années.
+faire faillite	to go bankrupt	Faute de clients, la librairie a fait faillite au bout de deux ans.
+être à son compte	to be self-employed	Depuis qu'il est à son compte, Marc choisit lui-même ses clients et ses horaires.
+la consommation d'énergie	energy consumption	La consommation d'énergie des ménages augmente fortement en hiver.
+l'hydroélectricité	hydroelectricity	Au Québec, la plus grande partie de l'électricité vient de l'hydroélectricité.
+le panneau solaire	the solar panel	Nous avons posé des panneaux solaires sur le toit du garage.
+l'éolienne	the wind turbine	Une vingtaine d'éoliennes ont été construites le long du fleuve.
+les combustibles fossiles	fossil fuels	Le pays souhaite réduire sa dépendance aux combustibles fossiles.
+la centrale nucléaire	the nuclear power plant	La centrale nucléaire de la région sera fermée d'ici dix ans.
+la panne de courant	the power outage	Une panne de courant a plongé le quartier dans le noir pendant trois heures.
+les ressources naturelles	natural resources	Le Canada est riche en ressources naturelles comme le bois et les minerais.
+l'eau potable	drinking water	Dans certains villages éloignés, l'accès à l'eau potable reste difficile.
+l'efficacité énergétique	energy efficiency	Grâce à une meilleure efficacité énergétique, ce nouvel immeuble consomme deux fois moins.
+la transition énergétique	the energy transition	La transition énergétique exige des investissements importants.
+la borne de recharge	the charging station	On manque encore de bornes de recharge pour les voitures électriques en région.
+économiser	to save (energy, money)	En baissant le chauffage la nuit, on économise de l'énergie sans perdre en confort.
+consommer	to consume, to use	Ce vieux réfrigérateur consomme beaucoup trop d'électricité.
+épuiser	to exhaust, to use up	Si rien ne change, nous finirons par épuiser les réserves d'eau souterraine.
+produire	to produce, to generate	Ce barrage produit assez d'électricité pour alimenter une ville entière.
+énergivore	energy-hungry	Les appareils énergivores font grimper la facture chaque hiver.
+propre	clean (energy)	L'énergie éolienne est considérée comme une source d'énergie propre.
+à long terme	in the long run	Cette solution coûtera moins cher à long terme.
+couper le courant	to cut off the power	Les techniciens vont couper le courant demain matin pour des travaux.
+le bénévole	the volunteer	Une dizaine de bénévoles distribuent des repas chaque samedi.
+l'organisme communautaire	the community organization (Québec)	Cet organisme communautaire aide les familles à remplir leur déclaration de revenus.
+la pétition	the petition	Plus de deux mille résidents ont signé la pétition pour sauver la piscine du quartier.
+la consultation publique	the public consultation	La ville organise une consultation publique sur l'aménagement du futur parc.
+le citoyen	the citizen	Chaque citoyen peut proposer un projet pour améliorer son quartier.
+la banque alimentaire	the food bank	La banque alimentaire manque de dons depuis le début de l'hiver.
+la collecte de fonds	the fundraiser	L'école organise une collecte de fonds pour financer la sortie de fin d'année.
+le don	the donation	Chaque don, même modeste, permet d'aider une famille dans le besoin.
+l'association	the association, the non-profit	Elle est membre d'une association qui accueille les nouveaux arrivants.
+la solidarité	solidarity	Après l'inondation, la solidarité entre voisins a été remarquable.
+la cause	the cause	Il consacre ses soirées à une cause qui lui tient à cœur.
+le conseil municipal	the city council	Les résidents peuvent poser des questions lors des séances du conseil municipal.
+s'engager	to get involved, to commit	Depuis sa retraite, elle s'engage activement dans la vie de son quartier.
+militer	to campaign, to be an activist	Ces parents militent pour des rues plus sûres autour des écoles.
+sensibiliser	to raise awareness	Cette campagne vise à sensibiliser les jeunes au gaspillage alimentaire.
+mobiliser	to mobilize, to rally	L'association a réussi à mobiliser tout le quartier pour nettoyer les berges de la rivière.
+solidaire	supportive, united	Dans les moments difficiles, les gens du quartier se montrent très solidaires.
+associatif	related to non-profit associations	Elle a acquis beaucoup de compétences grâce à son engagement associatif.
+donner de son temps	to give (up) one's time	Beaucoup de retraités aiment donner de leur temps à des organismes locaux.
+prendre la parole	to speak up, to take the floor	Lors de la réunion, plusieurs jeunes ont osé prendre la parole devant les élus.
+le taux d'intérêt	the interest rate	La banque nous a offert un taux d'intérêt fixe pour une durée de cinq ans.
+le prêt hypothécaire	the mortgage	Ils ont obtenu un prêt hypothécaire pour acheter leur premier condo.
+le relevé	the statement (bank or card)	Je vérifie mon relevé de carte chaque mois pour repérer les erreurs.
+le solde	the balance (of an account)	Avant de payer le loyer, elle a vérifié le solde de son compte.
+le virement	the transfer (of money)	J'ai remboursé mon ami par virement depuis l'application de ma banque.
+le retrait	the withdrawal	Chaque retrait au guichet d'une autre banque coûte trois dollars.
+les frais bancaires	bank fees	Je paie moins de frais bancaires depuis que j'ai changé de banque.
+la cote de crédit	the credit score (Canada)	Payer ses factures à temps permet d'améliorer sa cote de crédit.
+le placement	the investment (of savings)	Elle a fait un placement prudent pour préparer sa retraite.
+la mise de fonds	the down payment (Canada)	Pour acheter une maison, il faut une mise de fonds d'au moins cinq pour cent.
+la succursale	the (bank) branch	La succursale près de chez moi est ouverte le samedi matin.
+l'épargne	savings, saving	Une partie de son salaire va directement dans un compte d'épargne.
+épargner	to save (money)	Nous épargnons cent dollars par mois pour les études de notre fille.
+retirer	to withdraw	J'ai retiré de l'argent comptant avant de partir au marché.
+verser	to pay (in), to deposit	L'employeur verse le salaire toutes les deux semaines.
+s'endetter	to get into debt	Beaucoup d'étudiants s'endettent pour payer leurs études.
+mensuel	monthly	Le versement mensuel pour la voiture s'élève à trois cents dollars.
+imposable	taxable	Les intérêts gagnés sur un compte d'épargne ordinaire sont imposables.
+être à découvert	to be overdrawn	Si je paie le loyer aujourd'hui, mon compte sera à découvert jusqu'à vendredi.
+ouvrir un compte	to open an account	Pour ouvrir un compte, la conseillère m'a demandé deux pièces d'identité.
+le siècle	the century	Cette église de pierre a été construite au dix-septième siècle.
+l'époque	the era, the time	À cette époque, la plupart des familles vivaient de l'agriculture.
+la guerre	the war	Mon grand-père ne parlait presque jamais de la guerre.
+le monument	the monument, the memorial	Un monument a été érigé sur la place en mémoire des soldats du village.
+la commémoration	the commemoration	La commémoration de l'armistice a lieu chaque année le 11 novembre.
+le témoignage	the testimony, the account	Le témoignage des anciens habitants aide à reconstituer la vie du quartier.
+les archives	the archives	Elle a passé des semaines aux archives pour retrouver l'histoire de sa famille.
+l'ancêtre	the ancestor	Mes ancêtres sont arrivés de Normandie au dix-septième siècle.
+la fondation	the founding	La fondation de la ville a eu lieu il y a plus de trois cents ans.
+le devoir de mémoire	the duty to remember	Ces visites scolaires relèvent du devoir de mémoire envers les victimes.
+la découverte	the discovery	La découverte de ces objets anciens a surpris les archéologues.
+le vestige	the remains, the trace	On peut encore voir les vestiges des anciennes fortifications près du port.
+se souvenir de	to remember	Je me souviens très bien du jour où nous sommes arrivés au Canada.
+remonter à	to date back to	Selon les historiens, cette fête de village remonte au Moyen Âge.
+transmettre	to pass on, to hand down	Ma grand-mère m'a transmis ses recettes et ses souvenirs d'enfance.
+restaurer	to restore	Des bénévoles ont restauré l'ancienne gare pour en faire un petit musée.
+historique	historic, historical	Le quartier historique attire des milliers de touristes chaque été.
+ancien	old; former (before the noun)	L'ancienne école du village est devenue une bibliothèque municipale.
+rendre hommage à	to pay tribute to	Les élèves ont rendu hommage aux soldats lors de la cérémonie.
+tomber dans l'oubli	to fall into oblivion	Cette chanson populaire est tombée dans l'oubli après la guerre.
+le tribunal	the court	L'affaire sera jugée par le tribunal le mois prochain.
+le juge	the judge	Le juge a demandé aux deux parties de présenter leurs arguments.
+l'avocat	the lawyer	Avant de signer l'entente, il a consulté un avocat spécialisé en droit du travail.
+l'infraction	the offence, the violation	Brûler un feu rouge est une infraction au Code de la sécurité routière.
+le procès	the trial	Le procès a duré trois semaines et a attiré de nombreux journalistes.
+l'accusé	the accused, the defendant	L'accusé a toujours affirmé qu'il n'était pas sur les lieux ce soir-là.
+la peine	the sentence, the penalty	Le tribunal lui a imposé une peine de travaux communautaires.
+l'amende	the fine	Il a reçu une amende de cent dollars pour avoir stationné sans payer.
+le témoin	the witness	Un témoin a vu la voiture quitter les lieux de l'accident.
+le verdict	the verdict	Le jury a rendu son verdict après deux jours de délibérations.
+la loi	the law	Cette nouvelle loi protège mieux les locataires contre les hausses abusives de loyer.
+l'enquête	the investigation, the inquiry	La police a ouvert une enquête après une série de vols dans le quartier.
+juger	to judge, to try (a case)	La cour d'appel devra juger l'affaire de nouveau l'année prochaine.
+condamner	to sentence, to convict	Le conducteur a été condamné à une suspension de permis d'un an.
+témoigner	to testify	Elle a accepté de témoigner devant le tribunal malgré sa nervosité.
+enfreindre	to break, to infringe (a rule)	Les entreprises qui enfreignent les règles sur la protection des données risquent de lourdes sanctions.
+coupable	guilty	Faute de preuves suffisantes, il n'a pas été déclaré coupable.
+illégal	illegal	Dans cette ville, il est illégal de laisser sa voiture dans la rue pendant le déneigement.
+porter plainte	to file a complaint, to press charges	Après le cambriolage, ils sont allés au poste de police pour porter plainte.
+en vertu de	under, by virtue of (a law)	Chaque salarié a droit à des vacances payées en vertu de la loi.
+l'auteur	the author	L'auteur dédicacera son nouveau livre à la librairie samedi après-midi.
+la librairie	the bookstore (not a library)	Cette petite librairie organise des lectures publiques chaque mois.
+le personnage	the character	Le personnage principal du roman est une infirmière qui part vivre dans le Nord.
+l'intrigue	the plot	L'intrigue est assez simple, mais l'écriture est remarquable.
+le recueil	the collection (of poems, stories)	Ce recueil de nouvelles se lit facilement en une fin de semaine.
+la maison d'édition	the publishing house	Une petite maison d'édition de Québec a accepté son manuscrit.
+l'orthographe	spelling	Les fautes d'orthographe peuvent faire perdre des points à l'examen écrit.
+le vocabulaire	vocabulary	Lire le journal tous les jours m'aide à enrichir mon vocabulaire.
+la langue maternelle	the mother tongue	Sa langue maternelle est le mandarin, mais elle rêve maintenant en français.
+le résumé	the summary	Pour demain, chaque élève doit écrire un résumé du troisième chapitre.
+le bouquin	the book (informal)	J'emporte toujours un vieux bouquin pour lire dans le métro.
+l'anglicisme	the anglicism	Au Québec, on préfère dire « courriel » plutôt que d'employer un anglicisme.
+publier	to publish	Son premier roman a été publié l'an dernier par une maison québécoise.
+feuilleter	to leaf through	J'ai feuilleté quelques magazines en attendant mon rendez-vous.
+traduire	to translate	Ce roman a été traduit en plus de vingt langues.
+s'exprimer	to express oneself	Après deux ans à Montréal, il s'exprime avec aisance en français.
+bilingue	bilingual	Pour obtenir ce poste, il faut être parfaitement bilingue.
+passionnant	gripping, fascinating	J'ai trouvé ce livre tellement passionnant que je l'ai lu en deux jours.
+dévorer un livre	to devour a book	L'été dernier, ma fille dévorait un livre par semaine.
+mot à mot	word for word	Évitez de traduire mot à mot : chaque langue a ses propres tournures.
+l'actualité	current events, the news	Je suis l'actualité internationale en écoutant la radio le matin.
+le journaliste	the journalist	Le journaliste a interrogé plusieurs habitants du quartier inondé.
+la source	the source	Un bon journaliste ne révèle jamais ses sources.
+la une	the front page	L'incendie de l'usine fait la une de tous les journaux ce matin.
+le gros titre	the headline	Ce matin, j'ai seulement lu les gros titres avant de partir travailler.
+la désinformation	disinformation	Les écoles apprennent aux élèves à reconnaître la désinformation sur Internet.
+les fausses nouvelles	fake news (Québec usage)	Les fausses nouvelles circulent souvent plus vite que les informations vérifiées.
+l'abonnement	the subscription	J'ai pris un abonnement numérique au journal local.
+le balado	the podcast (Québec usage)	J'écoute un balado sur l'économie pendant mon trajet en autobus.
+l'auditeur	the listener	Les auditeurs peuvent appeler l'émission pour donner leur avis.
+l'émission	the (TV or radio) program	Cette émission de radio invite chaque semaine des experts en santé.
+la liberté de la presse	freedom of the press	La liberté de la presse est essentielle au bon fonctionnement de la démocratie.
+diffuser	to broadcast	Le débat sera diffusé ce soir à la télévision et à la radio.
+vérifier	to check, to verify	Avant de partager un article, il faut toujours vérifier d'où il vient.
+s'informer	to keep informed	Beaucoup de jeunes s'informent surtout sur leur téléphone.
+relayer	to pass on, to spread (news)	Plusieurs sites ont relayé cette rumeur sans la vérifier.
+fiable	reliable	Il est parfois difficile de savoir si un site est fiable.
+objectif	objective, unbiased	Un article d'information doit rester objectif et présenter tous les points de vue.
+en direct	live	Les spectateurs ont suivi la cérémonie en direct sur leur téléphone.
+tenir au courant	to keep (someone) informed	Je vous tiendrai au courant dès que j'aurai plus d'informations.
+les élections	the elections	Les prochaines élections municipales auront lieu au début du mois de novembre.
+le scrutin	the vote, the ballot, polling day	Le soir du scrutin, les bureaux de vote ferment à vingt et une heures.
+le député	the member of parliament, the elected representative	Chaque député représente les citoyens d'une circonscription précise.
+la municipalité	the municipality, the town council	La municipalité a décidé d'agrandir la bibliothèque du quartier l'an prochain.
+le gouvernement fédéral	the federal government	Au Canada, le gouvernement fédéral s'occupe notamment de la défense et de la monnaie.
+le gouvernement provincial	the provincial government	Au Québec, c'est le gouvernement provincial qui gère le réseau de la santé et l'éducation.
+le référendum	the referendum	Les citoyens ont été consultés par référendum sur le projet de fusion des deux villes.
+la circonscription	the electoral district, the riding	Après le redécoupage de la carte électorale, notre quartier fait partie d'une nouvelle circonscription.
+l'électeur	the voter	Chaque électeur doit présenter une pièce d'identité avant de voter.
+le taux de participation	the voter turnout	Le taux de participation a dépassé soixante pour cent lors du dernier scrutin.
+le projet de loi	the bill (draft law)	Le projet de loi sera étudié en commission avant le vote final.
+la campagne électorale	the election campaign	Pendant la campagne électorale, les candidats ont participé à plusieurs débats télévisés.
+voter	to vote	Elle a voté par anticipation parce qu'elle travaillait le jour de l'élection.
+élire	to elect	Dans six mois, les habitants éliront un nouveau maire.
+adopter	to pass (a law), to adopt	L'Assemblée nationale a adopté la nouvelle loi à l'unanimité.
+se présenter	to run (for office), to stand as a candidate	Trois candidates ont annoncé qu'elles allaient se présenter dans notre circonscription.
+démocratique	democratic	Le droit de manifester pacifiquement fait partie de la vie démocratique.
+majoritaire	majority (government), in the majority	Avec plus de la moitié des sièges, le parti au pouvoir forme un gouvernement majoritaire.
+aller aux urnes	to go to the polls	Les électeurs de la ville iront aux urnes le premier dimanche de novembre.
+exercer son droit de vote	to exercise one's right to vote	Il est important d'exercer son droit de vote, même lors des élections locales.
+le chercheur	the researcher	Une équipe de chercheurs a publié ses résultats la semaine dernière.
+l'hypothèse	the hypothesis	Les données recueillies confirment notre hypothèse de départ.
+l'échantillon	the sample	L'échantillon comprend mille adultes choisis au hasard.
+le laboratoire	the laboratory	Elle passe ses journées au laboratoire à analyser des cellules.
+la preuve	the proof, the evidence	Pour l'instant, aucune preuve ne permet d'affirmer que ce produit est efficace.
+l'étude	the study	Selon une étude récente, les adolescents dorment moins qu'avant.
+la revue scientifique	the scientific journal	Ses travaux ont paru dans une revue scientifique internationale.
+le colloque	the conference, the symposium	Elle présentera ses travaux lors d'un colloque à Québec en mai.
+la subvention	the grant, the subsidy	Le laboratoire a obtenu une subvention de trois ans pour son projet.
+l'essai clinique	the clinical trial	Les volontaires de cet essai clinique seront suivis pendant deux ans.
+la démarche scientifique	the scientific method	La démarche scientifique repose sur l'observation et la vérification.
+les avancées	advances, breakthroughs	Les avancées de la génétique soulèvent aussi des questions éthiques.
+démontrer	to demonstrate, to prove	Ces chercheurs ont démontré que le sommeil améliore la mémoire.
+observer	to observe	Pendant six mois, l'équipe a observé le comportement des oiseaux migrateurs.
+analyser	to analyse	Nous avons analysé les réponses de cinq cents participants.
+financer	to fund	Une fondation privée finance une partie de ce programme de recherche.
+concluant	conclusive, successful	Les premiers résultats de l'expérience sont très concluants.
+rigoureux	rigorous	Une analyse rigoureuse exige des données complètes.
+tirer des conclusions	to draw conclusions	Il est encore trop tôt pour tirer des conclusions de cette expérience.
+faire avancer la science	to advance science	Les bénévoles qui participent aux études aident à faire avancer la science.
+le diagnostic	the diagnosis	Le diagnostic a été confirmé après une série d'examens.
+le traitement	the treatment	Le médecin lui a proposé un traitement de trois mois contre l'asthme.
+les effets secondaires	the side effects	Ce médicament peut provoquer des effets secondaires comme la somnolence.
+la convalescence	the convalescence, the recovery period	Après son opération, elle a passé sa convalescence chez ses parents.
+la posologie	the dosage	Respectez bien la posologie indiquée sur la boîte.
+la prise de sang	the blood test	Pour la prise de sang, il faut être à jeun depuis la veille au soir.
+le dépistage	the screening	Le dépistage précoce augmente fortement les chances de guérison.
+l'intervention chirurgicale	the surgery, the operation	Son intervention chirurgicale a été reportée faute de lits disponibles.
+le spécialiste	the specialist	Mon médecin de famille m'a orientée vers un spécialiste en dermatologie.
+le congé de maladie	the sick leave (Québec; France: l'arrêt maladie)	Après sa chute, il a dû prendre un congé de maladie de deux semaines.
+la douleur chronique	the chronic pain	Vivre avec une douleur chronique finit souvent par affecter le moral.
+les soins à domicile	home care	Grâce aux soins à domicile, mon grand-père peut continuer à vivre chez lui.
+prescrire	to prescribe	Le médecin lui a prescrit des antibiotiques pour dix jours.
+ausculter	to listen to (heart, lungs), to examine	Le médecin m'a auscultée avant de me poser quelques questions.
+se rétablir	to recover	Il lui a fallu plusieurs mois pour se rétablir complètement.
+s'aggraver	to get worse	Si la fièvre s'aggrave pendant la nuit, n'attendez pas pour consulter.
+contagieux	contagious	La grippe est très contagieuse, alors restez chez vous quelques jours.
+bénin	mild, benign	Le médecin a dit que c'était une infection bénigne qui passerait toute seule.
+être sur la liste d'attente	to be on the waiting list	Ma mère est sur la liste d'attente pour un médecin de famille depuis un an.
+faire une rechute	to have a relapse	Il a repris le travail trop tôt et il a fait une rechute.

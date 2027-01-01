@@ -1,6 +1,6 @@
 [package]
 name = "arc"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Rover1218"]
 description = "Arc: a dock and notch for Windows 11"
 license = "MIT"

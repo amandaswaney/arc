@@ -10,8 +10,17 @@ pub const EVERY_MS: u32 = 10 * 60_000;
 pub const FIRST_MS: u32 = 90_000;
 /// The last moment stays so long before the clock comes back (ms).
 pub const LINGER_MS: u32 = 1400;
-/// A scene's size, in the notch's own (DIP).
+/// The size scenes are drawn for (units).
 pub const SIZE: (f32, f32) = (280.0, 64.0);
+/// How much the scene keeps clear at its left, so the clock has room at the right (units).
+const LEFT: f32 = 12.0;
+
+/// How a scene fits in the closed notch's body, `w` x `h` (DIP): the size of
+/// one unit, and where the scene starts.
+pub fn fit(w: f32, h: f32) -> (f32, f32) {
+    let k = (h / SIZE.1).min(w / (SIZE.0 + LEFT + 6.0));
+    (k, LEFT * k)
+}
 
 #[derive(Deserialize, Debug)]
 pub struct Scene {

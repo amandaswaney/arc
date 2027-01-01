@@ -156,13 +156,21 @@ pub struct General {
     pub accent: Option<Rgba>,
     /// Small characters visit the notch now and then while nothing goes on.
     pub characters: bool,
+    /// They leave a French word (`words.rs`).
+    pub words: bool,
+    /// Offers to open an app again that was just closed.
+    pub undo_close: bool,
+    /// Puts windows back on a screen that is plugged in again (`remember.rs`).
+    pub window_memory: bool,
+    /// Which design these settings were written for (`renewed`).
+    pub look: u32,
     /// Whose Alt+Tab shows (`switcher`).
     pub alt_tab: Opens,
 }
 
 impl Default for General {
     fn default() -> Self {
-        Self { start_with_windows: true, updates: true, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false, accent: None, characters: true, alt_tab: Opens::Windows }
+        Self { start_with_windows: true, updates: true, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false, accent: None, characters: true, words: true, undo_close: true, window_memory: true, look: 0, alt_tab: Opens::Windows }
     }
 }
 
@@ -272,6 +280,28 @@ pub struct Theme {
 
 /// What is written to config.toml at the first start.
 pub const FIRST: &str = include_str!("../../res/first.toml");
+/// Settings written by 0.1.0 with what 0.2.0 looks like: the dock's shape and
+/// icons only, everything else stays. `None` when there is nothing to change.
+pub fn renewed(text: &str) -> Option<String> {
+    let c = parse(text).ok()?;
+    if c.general.look >= 2 || c.theme != "arc" && c.theme != "arclight" {
+        return None;
+    }
+    let set = |t: String, (table, key, value): &(&str, &str, &str)| crate::settings::edit::set_value(&t, table, key, value);
+    let new = [
+        ("taskbar", "width", "\"fit\""),
+        ("taskbar", "autohide", "true"),
+        ("taskbar", "hide", "\"maximized\""),
+        ("taskbar", "height", "58.0"),
+        ("taskbar", "icons", "120.0"),
+        ("taskbar", "app_icon", "48.0"),
+        ("taskbar", "search", "false"),
+        ("general", "look", "2"),
+    ];
+    let t = new.iter().fold(text.to_string(), set);
+    parse(&t).ok().map(|_| t)
+}
+
 /// Arc's blue, and the deeper one that reads on light glass.
 pub const BLUE: Rgba = Rgba(0x5B, 0xA8, 0xFF, 0xFF);
 pub const BLUE_ON_LIGHT: Rgba = Rgba(0x0B, 0x63, 0xC9, 0xFF);
@@ -358,8 +388,8 @@ fn builtin_themes() -> [(&'static str, Theme); 13] {
     let solid = |tint| Theme { backdrop: Backdrop::Solid, tint, ..Theme::default() };
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
     [
-        ("arc", Theme { tint: Rgba(0x09, 0x1B, 0x23, 0x80), accent: BLUE, ..Theme::default() }),
-        ("arclight", Theme { tint: Rgba(0xFA, 0xFD, 0xFE, 0x8C), text: INK, subtext: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: BLUE_ON_LIGHT, ..Theme::default() }),
+        ("arc", Theme { tint: Rgba(0x12, 0x18, 0x22, 0x2E), accent: BLUE, ..Theme::default() }),
+        ("arclight", Theme { tint: Rgba(0xFA, 0xFD, 0xFE, 0x46), text: INK, subtext: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: BLUE_ON_LIGHT, ..Theme::default() }),
         (WALLPAPER_THEME, wallpaper_theme()),
         ("glass", Theme::default()),
         // Glass in greys only: no colour at all.
@@ -780,6 +810,11 @@ pub struct TaskbarCfg {
     pub gap: f32,
     /// The app icons' size in percent (100..=150).
     pub icons: f32,
+    /// The app icons' size in DIPs (24..=64), apart from the status items'; they
+    /// push each other aside under the pointer then. 0: `icons` goes for all.
+    pub app_icon: f32,
+    /// Minimised windows flow into their button (`taskbar/genie.rs`).
+    pub genie: bool,
     /// Pinned apps: paths or `shell:AppsFolder\<id>`. Absent until imported
     /// once from Windows' own pins.
     pub pinned: Option<Vec<String>>,
@@ -842,6 +877,8 @@ impl Default for TaskbarCfg {
             height: 48.0,
             gap: 8.0,
             icons: 100.0,
+            app_icon: 0.0,
+            genie: true,
             pinned: None,
             windows_pins: None,
             tray_order: Vec::new(),
@@ -865,6 +902,12 @@ impl TaskbarCfg {
 
     pub fn height_dip(&self) -> f32 {
         self.height.clamp(32.0, 72.0)
+    }
+
+    /// The app icons' own size (DIP), when they have one, as far as the dock is
+    /// thick enough for it.
+    pub fn own_icon(&self) -> Option<f32> {
+        (self.app_icon > 0.0).then(|| self.app_icon.clamp(24.0, 64.0).min(self.height_dip() - 4.0))
     }
 
     /// How much larger than usual the app icons are drawn (1..=1.5).
@@ -1185,12 +1228,24 @@ mod tests {
     fn the_first_settings_are_arc_as_it_was_designed() {
         let c = parse(FIRST).unwrap();
         assert_eq!((c.theme.as_str(), c.active_theme().accent), ("arc", BLUE));
-        assert!(c.taskbar.enabled && c.taskbar.clock && c.taskbar.recycle_bin && c.taskbar.keeps_room());
-        assert_eq!((c.taskbar.shape, c.taskbar.width, c.taskbar.edge), (BarShape::Island, BarWidth::Maximized, BarEdge::Bottom));
+        assert!(c.taskbar.enabled && c.taskbar.clock && c.taskbar.recycle_bin);
+        assert_eq!((c.taskbar.shape, c.taskbar.width, c.taskbar.hiding()), (BarShape::Island, BarWidth::Fit, BarHide::Maximized));
+        assert_eq!((c.taskbar.own_icon(), renewed(FIRST)), (Some(48.0), None));
         assert_eq!((c.taskbar.start_opens, c.taskbar.search_opens, c.general.alt_tab), (Opens::Arc, Opens::Arc, Opens::Arc));
         assert!(!c.general.updates && !c.general.start_with_windows && !c.clipboard.enabled && !c.notifications.enabled);
         // Only the tabs that were picked, also after the ones that came later are looked at.
         assert_eq!(c.panels, ["music", "search", "tools", "calendar", "controls"]);
+    }
+
+    #[test]
+    fn settings_from_the_first_version_get_the_new_dock_and_keep_the_rest() {
+        let old = "theme = \"arc\"\n[general]\naccent = \"#FF8FB8\"\n[taskbar]\nenabled = true\nwidth = \"maximized\" # mine\nautohide = false\nclock = false\n";
+        let t = renewed(old).unwrap();
+        let c = parse(&t).unwrap();
+        assert_eq!((c.taskbar.width, c.taskbar.hiding(), c.taskbar.own_icon()), (BarWidth::Fit, BarHide::Maximized, Some(48.0)));
+        assert!(!c.taskbar.clock && t.contains("#FF8FB8"), "{t}");
+        assert_eq!(renewed(&t), None, "only once");
+        assert_eq!(renewed(&old.replace("\"arc\"", "\"glass\"")), None, "another look was chosen");
     }
 
     #[test]

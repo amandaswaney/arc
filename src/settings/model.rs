@@ -261,6 +261,9 @@ pub fn pages() -> Vec<Page> {
                     k!("Now and then somebody visits the notch; never on energy saver, in games or while music plays"),
                     toggle("general", "characters", |c| c.general.characters),
                 ),
+                row(k!("French words"), k!("Each visitor leaves one in the notch; point at it for its meaning"), toggle("general", "words", |c| c.general.words)),
+                row(k!("Undo close"), k!("The notch offers to open an app again that was just closed"), toggle("general", "undo_close", |c| c.general.undo_close)),
+                row(k!("Window memory"), k!("Puts windows back on a screen that is plugged in again"), toggle("general", "window_memory", |c| c.general.window_memory)),
                 row(k!("Language"), k!("Of the words in the island, the dock and Settings"), Control::Language),
             ],
         },
@@ -546,6 +549,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Recycle Bin"), k!("Opens with a click; drop files on it to delete them"), toggle("taskbar", "recycle_bin", |c| c.taskbar.recycle_bin)),
                 row(k!("Show desktop"), k!("A thin strip at the end of the dock"), toggle("taskbar", "desktop", |c| c.taskbar.desktop)),
                 row(k!("Line on Show desktop"), k!("Without it, the strip lights up only under the pointer"), toggle("taskbar", "desktop_line", |c| c.taskbar.desktop && c.taskbar.desktop_line)),
+                row(k!("Genie effect"), k!("Minimised windows flow into their icon"), toggle("taskbar", "genie", |c| c.taskbar.genie)),
                 row(k!("Icon zoom"), k!("Icons grow under the pointer"), toggle("taskbar", "zoom", |c| c.taskbar.zoom)).apart(),
                 row(k!("Light under the pointer"), k!("The light square behind the icon you point at"), toggle("taskbar", "highlight", |c| c.taskbar.highlight)),
                 row(
@@ -564,6 +568,7 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(k!("Size"), k!("How thick the dock is"), slider("taskbar", "height", 32.0, 72.0, 2.0, "", |c| c.taskbar.height_dip())),
                 row(k!("Icon size"), k!("How large the app icons are"), slider("taskbar", "icons", 100.0, 150.0, 10.0, "%", |c| c.taskbar.icons.clamp(100.0, 150.0))),
+                row(k!("App icons"), k!("How large they are on their own; 0 goes with the icon size"), slider("taskbar", "app_icon", 0.0, 64.0, 4.0, "", |c| c.taskbar.app_icon.clamp(0.0, 64.0))),
                 row(k!("Compact status icons"), k!("Less space between the status icons, without smaller icons"), toggle("taskbar", "compact_status_icons", |c| c.taskbar.compact_status_icons)),
                 row(k!("Gap from edge"), k!("Space between an island dock and the screen edge"), slider("taskbar", "gap", 0.0, 24.0, 1.0, "", |c| c.taskbar.gap.clamp(0.0, 24.0))),
             ],
@@ -815,7 +820,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "show_on_notification", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "start_opens", "search_opens", "win_keys", "mic", "network", "net_speed", "sound", "show_battery", "language", "ime", "battery", "quick", "clock", "wheel_volume", "middle_close", "recycle_bin", "desktop", "desktop_line", "zoom", "highlight", "speed", "height", "icons", "compact_status_icons", "gap"]
+            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "show_on_notification", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "start_opens", "search_opens", "win_keys", "mic", "network", "net_speed", "sound", "show_battery", "language", "ime", "battery", "quick", "clock", "wheel_volume", "middle_close", "recycle_bin", "desktop", "desktop_line", "genie", "zoom", "highlight", "speed", "height", "icons", "app_icon", "compact_status_icons", "gap"]
         );
     }
 
@@ -846,7 +851,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..2, 2..3, 3..9, 9..14, 14..15]);
+        assert_eq!(cards_of("General"), [0..2, 2..3, 3..12, 12..17, 17..18]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..2, 2..6, 6..11, 11..14]);
         let behaviour = cards_of("Behaviour");

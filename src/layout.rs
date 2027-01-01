@@ -69,6 +69,10 @@ pub enum SizeClass {
     Music,
     /// Closed while a character visits (`characters.rs`).
     Scene,
+    /// A line with something to click: an app to open again.
+    Action,
+    /// A word, its meaning and an example.
+    Word,
     /// A brief small popup: an icon with a level or one word.
     Level,
     /// A brief popup with two lines of text (a notification).
@@ -77,16 +81,18 @@ pub enum SizeClass {
 }
 
 impl SizeClass {
-    pub const ALL: [SizeClass; 8] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Scene, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
+    pub const ALL: [SizeClass; 10] = [SizeClass::Action, SizeClass::Word, SizeClass::Slim, SizeClass::Idle, SizeClass::Scene, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
 
     pub fn is_popup(self) -> bool {
-        matches!(self, SizeClass::Level | SizeClass::Popup)
+        matches!(self, SizeClass::Level | SizeClass::Popup | SizeClass::Action | SizeClass::Word)
     }
 }
 
 /// Popup sizes, never wider than the open island.
 const LEVEL_SIZE: (f32, f32) = (230.0, 38.0);
 const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
+const ACTION_SIZE: (f32, f32) = (280.0, 44.0);
+const WORD_SIZE: (f32, f32) = (340.0, 124.0);
 /// The idle island's body, without shoulders.
 const IDLE_WIDTH: f32 = 148.0;
 const IDLE_HEIGHT: f32 = 30.0;
@@ -118,11 +124,17 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
                 (w, h)
             }
         }
-        SizeClass::Scene => (crate::characters::SIZE.0 + 2.0 * shoulder_dip(cfg, size), crate::characters::SIZE.1),
+        // Who visits stays in the notch as it is.
+        SizeClass::Scene => island_size_dip(cfg, SizeClass::Idle),
         SizeClass::Collapsed => (cfg.collapsed_w, cfg.collapsed_h),
         SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(cfg.expanded_w.max(OPEN_WIDTH_MIN)), cfg.collapsed_h),
-        SizeClass::Level | SizeClass::Popup => {
-            let (w, h) = if size == SizeClass::Level { LEVEL_SIZE } else { POPUP_SIZE };
+        SizeClass::Level | SizeClass::Popup | SizeClass::Action | SizeClass::Word => {
+            let (w, h) = match size {
+                SizeClass::Level => LEVEL_SIZE,
+                SizeClass::Action => ACTION_SIZE,
+                SizeClass::Word => WORD_SIZE,
+                _ => POPUP_SIZE,
+            };
             ((w + 2.0 * shoulder_dip(cfg, size)).min(cfg.expanded_w), h)
         }
         SizeClass::Expanded => (cfg.expanded_w.max(OPEN_WIDTH_MIN), cfg.expanded_h),
@@ -203,9 +215,8 @@ pub fn shoulder_dip(cfg: &IslandCfg, size: SizeClass) -> f32 {
 pub fn corner_radius(cfg: &IslandCfg, size: SizeClass, scale: f32) -> f32 {
     let (_, h) = island_size_dip(cfg, size);
     let r = match size {
-        SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music => cfg.radius_collapsed,
-        SizeClass::Level | SizeClass::Popup | SizeClass::Expanded => cfg.radius_expanded,
-        SizeClass::Scene => 20.0,
+        SizeClass::Slim | SizeClass::Idle | SizeClass::Scene | SizeClass::Collapsed | SizeClass::Music => cfg.radius_collapsed,
+        SizeClass::Level | SizeClass::Popup | SizeClass::Action | SizeClass::Word | SizeClass::Expanded => cfg.radius_expanded,
     };
     r.min(h / 2.0) * scale
 }
