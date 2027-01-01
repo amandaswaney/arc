@@ -53,7 +53,7 @@ use crate::update::Status;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::touch;
 
-const CLASS: PCWSTR = w!("PixelPerchSettings");
+const CLASS: PCWSTR = w!("ArcSettings");
 const START_W: f32 = 940.0;
 const START_H: f32 = 660.0;
 const MIN_W: f32 = 780.0;
@@ -125,6 +125,10 @@ enum Hit {
     Slider(usize, RectF),
     Panel(&'static str, bool),
     Theme(String),
+    /// An accent from the row, or one from Windows' colour window.
+    Accent(&'static str),
+    OwnAccent,
+    OpenCrashes,
     Unmute(String),
     /// Keep the clipboard copies of this app again.
     Unskip(String),
@@ -271,7 +275,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("PixelPerch Settings")),
+            &HSTRING::from(tr("Arc Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -719,6 +723,18 @@ impl Win {
                 self.write_all("", &[("panels", &toml_array(&list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
             }
             Hit::Theme(name) => self.write("", "theme", &toml_string(&name)),
+            // A chosen one goes before Windows' own.
+            Hit::Accent(hex) => self.write_all("general", &[("accent", &toml_string(hex)), ("windows_accent", "false")]),
+            Hit::OwnAccent => {
+                if let Some(c) = pick_colour(self.hwnd, self.view.cfg.general.accent.unwrap_or(config::BLUE)) {
+                    self.write_all("general", &[("accent", &toml_string(&format!("#{:02X}{:02X}{:02X}", c.0, c.1, c.2))), ("windows_accent", "false")]);
+                }
+            }
+            Hit::OpenCrashes => {
+                let dir = crate::crash::folder();
+                let _ = std::fs::create_dir_all(&dir);
+                shell_open(&dir.to_string_lossy());
+            }
             Hit::Language(code) => self.write("general", "language", &toml_string(code)),
             Hit::Unmute(app) => {
                 let list: Vec<String> = self.view.cfg.notifications.muted_apps.iter().filter(|a| **a != app).cloned().collect();
@@ -753,7 +769,7 @@ impl Win {
             }
             Hit::NotesBack => self.view.close_notes(),
             Hit::Project => shell_open(crate::update::PAGE),
-            Hit::Support => shell_open(crate::update::SPONSOR),
+            Hit::Support => shell_open(crate::update::PAGE),
             Hit::Channel => shell_open(crate::update::CHANNEL),
             Hit::Discord => shell_open(crate::update::DISCORD),
             Hit::CheckUpdate => crate::update::check_now(),
@@ -869,7 +885,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("PixelPerch Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Arc Settings")));
         }
     }
 
@@ -955,7 +971,8 @@ impl View {
 
     /// The sidebar's Support link: a heart and its words, lit on hover.
     fn draw_support(&self, p: &mut Painter, r: RectF) {
-        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPerch"));
+        // Arc is made from it; its licence asks for the name to stay.
+        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{E774}', "Based on PixelPerch");
     }
 
     /// One page in the sidebar: its icon in its colour and its name, on a
@@ -1113,6 +1130,8 @@ impl View {
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::Themes => self.draw_themes(p, r, hits),
+            Control::Accents => self.draw_accents(p, r, hits),
+            Control::Crashes => draw_crashes(p, &self.ptr, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
                 self.draw_chips(p, r, &self.cfg.notifications.muted_apps, hint, Hit::Unmute, hits);
@@ -1206,6 +1225,34 @@ impl View {
         }
     }
 
+    /// The accents as round swatches with their names, the chosen one ringed
+    /// and ticked, and a button for any other colour.
+    fn draw_accents(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+        let in_row = accents_in_row(r.w);
+        let (chosen, windows) = (self.cfg.general.accent, self.cfg.general.windows_accent);
+        for (i, (hex, name)) in super::model::ACCENTS.into_iter().enumerate() {
+            let Some(c) = Rgba::parse(hex) else { continue };
+            let x = r.x + INSET + (i % in_row) as f32 * ACCENT_W;
+            let cell = RectF { x, y: r.y + 58.0 + (i / in_row) as f32 * ACCENT_STEP, w: ACCENT_W - 4.0, h: ACCENT_STEP - 4.0 };
+            let (cx, cy) = (cell.x + cell.w / 2.0, cell.y + 20.0);
+            let look = self.ptr.look(cell);
+            let on = !windows && chosen == Some(c);
+            if on || look != Look::Idle {
+                p.round_rect(cell, R_CONTROL, if on { faint(0x1C) } else { lit(0x10, look) });
+            }
+            p.circle(cx, cy, 14.0, c);
+            p.sheen(RectF { x: cx - 14.0, y: cy - 14.0, w: 28.0, h: 28.0 }, 14.0, WHITE, 0x38);
+            if on {
+                p.icon('\u{E73E}', RectF { x: cx - 14.0, y: cy - 14.0, w: 28.0, h: 28.0 }, 14.0, Rgba(0x04, 0x20, 0x3A, 0xFF));
+            }
+            let st = TextStyle { size: 12.0, color: ink(), align: Align::Center, ..TextStyle::default() };
+            p.text(tr(name), RectF { x: cell.x, y: cy + 17.0, w: cell.w, h: 18.0 }, &st);
+            hits.push((cell, Hit::Accent(hex)));
+        }
+        let y = r.y + 58.0 + super::model::ACCENTS.len().div_ceil(in_row) as f32 * ACCENT_STEP;
+        draw_buttons(p, &self.ptr, r.x + INSET, y, [(tr("Pick your own colour"), Hit::OwnAccent)], hits);
+    }
+
     /// Every language as a chip; "Same as Windows" says which one that is.
     fn draw_languages(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
         let in_row = languages_in_row(r.w);
@@ -1289,7 +1336,7 @@ fn draw_brand(p: &mut Painter) {
     p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
     p.circle(41.0, 37.0, 2.0, accent);
     let title = TextStyle { size: 14.0, weight: 600, color: ink(), ..TextStyle::default() };
-    p.text("PixelPerch", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
+    p.text("Arc", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
 }
@@ -1298,7 +1345,7 @@ fn draw_brand(p: &mut Painter) {
 /// What the window says when a change couldn't be saved.
 fn why_unsaved(e: &SaveError) -> String {
     match e {
-        SaveError::Disk(_) => trf("Not saved. PixelPerch can't write to its folder: {}", &[&config::data_dir().display()]),
+        SaveError::Disk(_) => trf("Not saved. Arc can't write to its folder: {}", &[&config::data_dir().display()]),
         SaveError::Refused(_) => tr("Not saved. There is a mistake in config.toml.").into(),
     }
 }
@@ -1368,6 +1415,8 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
+        Control::Accents => 58.0 + super::model::ACCENTS.len().div_ceil(accents_in_row(w)) as f32 * ACCENT_STEP + BUTTON_ROW + 6.0,
+        Control::Crashes => 122.0,
         Control::Backup => if backup_words(&backup::state()).is_some() { 134.0 } else { 108.0 },
         Control::Updates => {
             let rows = button_rows(&update_buttons(&crate::update::status()).map(|(label, _)| label), w - 2.0 * INSET).last().map_or(0, |last| *last);
@@ -1399,12 +1448,44 @@ pub fn aurora(p: &mut Painter, w: f32, h: f32) {
     }
 }
 
+/// One accent in Settings: its room (DIP).
+const ACCENT_W: f32 = 68.0;
+const ACCENT_STEP: f32 = 62.0;
+
+fn accents_in_row(w: f32) -> usize {
+    (((w - 2.0 * INSET) / ACCENT_W) as usize).clamp(1, 8)
+}
+
+/// Windows' own colour window, starting from `now`.
+fn pick_colour(hwnd: HWND, now: Rgba) -> Option<Rgba> {
+    use windows::Win32::Foundation::COLORREF;
+    use windows::Win32::UI::Controls::Dialogs::{CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW, ChooseColorW};
+    let mut own = [COLORREF(0x00FF_FFFF); 16];
+    let mut c = CHOOSECOLORW {
+        lStructSize: size_of::<CHOOSECOLORW>() as u32,
+        hwndOwner: hwnd,
+        rgbResult: COLORREF(u32::from(now.0) | u32::from(now.1) << 8 | u32::from(now.2) << 16),
+        lpCustColors: own.as_mut_ptr(),
+        Flags: CC_FULLOPEN | CC_RGBINIT,
+        ..Default::default()
+    };
+    let chosen = unsafe { ChooseColorW(&mut c) }.as_bool();
+    let v = c.rgbResult.0;
+    chosen.then_some(Rgba(v as u8, (v >> 8) as u8, (v >> 16) as u8, 0xFF))
+}
+
+fn draw_crashes(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+    let mono = TextStyle { size: 12.0, color: faint(0xD8), mono: true, ..TextStyle::default() };
+    p.text(&crate::crash::folder().to_string_lossy(), RectF { x: r.x + INSET, y: r.y + 52.0, w: r.w - 2.0 * INSET, h: 18.0 }, &mono);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 74.0, [(tr("Open crash reports"), Hit::OpenCrashes)], hits);
+}
+
 fn draw_data(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
     let mono = TextStyle { size: 12.0, color: faint(0xD8), mono: true, ..TextStyle::default() };
     let dir = config::data_dir();
     p.text(&dir.to_string_lossy(), RectF { x: r.x + INSET, y: r.y + 58.0, w: r.w - 2.0 * INSET, h: 18.0 }, &mono);
     draw_buttons(p, ptr, r.x + INSET, r.y + 86.0, [(tr("Open data folder"), Hit::OpenData), (tr("Open config file"), Hit::OpenConfig)], hits);
-    let ident = if crate::notifications::listener::has_package_identity() { tr("Notifications: set up") } else { tr("Notifications: not set up yet: see the Notifications tab") };
+    let ident = &format!("Arc {} ({})", env!("CARGO_PKG_VERSION"), env!("ARC_BUILD"));
     let st = TextStyle { size: 11.5, color: faint(0x88), ..TextStyle::default() };
     p.text(ident, RectF { x: r.x + INSET, y: r.y + 124.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
 }
@@ -1481,7 +1562,7 @@ const BUTTON_ROW: f32 = 40.0;
 /// The buttons under the version.
 fn update_buttons(status: &Status) -> [(&'static str, Hit); 6] {
     let (_, label, hit) = update_words(status);
-    [(label, hit), (tr("What's new"), Hit::WhatsNew), (tr("Project page"), Hit::Project), ("YouTube", Hit::Channel), ("Discord", Hit::Discord), (tr("Support PixelPerch"), Hit::Support)]
+    [(label, hit), (tr("What's new"), Hit::WhatsNew), (tr("Project page"), Hit::Project), ("YouTube", Hit::Channel), ("Discord", Hit::Discord), (tr("Support Arc"), Hit::Support)]
 }
 
 /// Which line each button goes on in a card `w` wide. The widths are
@@ -1507,6 +1588,8 @@ fn button_rows(labels: &[&str], w: f32) -> Vec<usize> {
 fn theme_name(name: &str) -> String {
     let builtin = match name {
         config::WALLPAPER_THEME => k!("Wallpaper"),
+        "arc" => return "Arc".into(),
+        "arclight" => k!("Arc light"),
         "glass" => k!("Glass"),
         "mono" => k!("Mono"),
         "black" => k!("Black"),
@@ -1645,7 +1728,7 @@ mod tests {
     fn whats_new_shows_one_version_at_a_time_and_goes_back() {
         let mut v = view("Data & about", Pointer::default());
         let hits = drawn("settings-data", &v);
-        assert!(hits.iter().any(|(_, h)| matches!(h, Hit::WhatsNew)), "the button is in Updates");
+        assert!(hits.iter().any(|(_, h)| matches!(h, Hit::OpenCrashes)), "the reports can be opened");
         v.releases = notes::releases();
         v.notes = Some(0);
         let hits = drawn("settings-whats-new", &v);
@@ -1673,7 +1756,7 @@ mod tests {
         assert!(why_unsaved(&SaveError::Disk("denied".into())).contains("folder"));
         assert!(why_unsaved(&SaveError::Refused("bad".into())).contains("config.toml"));
         let mut v = view("General", Pointer::default());
-        v.unsaved = Some("Not saved. PixelPerch can't write to its folder: C:\\Program Files\\PixelPerch\\data".into());
+        v.unsaved = Some("Not saved. Arc can't write to its folder: C:\\Program Files\\Arc\\data".into());
         crate::ui::painter::shot::take("settings-unsaved", 900, 300, |p| v.draw(p, true, &mut Vec::new()));
     }
 
@@ -1819,7 +1902,7 @@ mod tests {
 
     #[test]
     fn buttons_that_dont_fit_go_on_the_next_line() {
-        let labels = ["Check for updates", "Project page", "YouTube", "Support PixelPerch"];
+        let labels = ["Check for updates", "Project page", "YouTube", "Support Arc"];
         assert_eq!(button_rows(&labels, 900.0), [0, 0, 0, 0]);
         assert_eq!(button_rows(&labels, 460.0), [0, 0, 0, 1]);
         assert_eq!(button_rows(&labels, 10.0), [0, 1, 2, 3], "one a line at worst, never an empty line");

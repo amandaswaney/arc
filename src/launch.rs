@@ -41,7 +41,7 @@ pub fn let_screens_settle(args: &[String]) {
     crate::log::debug(&format!("start: on energy saver, waited {} s for the screens", start.elapsed().as_secs()));
 }
 
-fn on_energy_saver() -> bool {
+pub fn on_energy_saver() -> bool {
     let mut s = SYSTEM_POWER_STATUS::default();
     unsafe { GetSystemPowerStatus(&mut s) }.is_ok() && s.SystemStatusFlag == 1
 }
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn a_start_by_hand_never_waits_and_the_screens_can_be_read() {
         let start = Instant::now();
-        let_screens_settle(&["pixelperch.exe".into(), "--settings".into()]);
+        let_screens_settle(&["arc.exe".into(), "--settings".into()]);
         assert!(start.elapsed() < Duration::from_secs(1));
         assert_eq!(screens(), screens(), "nothing changes by itself");
     }

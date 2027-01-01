@@ -34,6 +34,10 @@ pub enum Control {
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
     Themes,
+    /// The accent for everything, as round swatches (`general.accent`).
+    Accents,
+    /// The reports written when Arc stopped (`crash.rs`).
+    Crashes,
     /// Apps whose copies the clipboard skips, as chips; × keeps them again.
     Skipped,
     /// Muted apps as chips; × unmutes.
@@ -84,6 +88,8 @@ impl Control {
         matches!(
             self,
             Control::Themes
+                | Control::Accents
+                | Control::Crashes
                 | Control::Muted
                 | Control::Skipped
                 | Control::DataFolder
@@ -110,14 +116,20 @@ pub struct Page {
 }
 
 /// Whose Start or Search the dock opens.
-const OPENS: &[(&str, &str)] = &[("windows", k!("Windows")), ("pixelperch", "PixelPerch")];
+const OPENS: &[(&str, &str)] = &[("windows", k!("Windows")), ("arc", "Arc")];
 
 fn opens(o: Opens) -> &'static str {
     match o {
         Opens::Windows => "windows",
-        Opens::PixelPerch => "pixelperch",
+        Opens::Arc => "arc",
     }
 }
+
+/// The accents to choose from, and their names.
+pub const ACCENTS: [(&str, &str); 8] = [
+    ("#5BA8FF", k!("Blue")), ("#4FD1C5", k!("Teal")), ("#7BD88F", k!("Green")), ("#B69CFF", k!("Violet")),
+    ("#FF8FB8", k!("Pink")), ("#FF8A80", k!("Red")), ("#F0A04B", k!("Orange")), ("#C4D2D4", k!("Graphite")),
+];
 
 fn row(label: &'static str, desc: &'static str, control: Control) -> Row {
     Row { label, desc, control, apart: false }
@@ -155,11 +167,10 @@ pub fn pages() -> Vec<Page> {
         Page {
             title: k!("General"),
             glyph: '\u{E713}',
-            subtitle: k!("Startup, updates and where the island shows"),
+            subtitle: k!("Startup and where the island shows"),
             colour: Rgba(0x8A, 0x8F, 0x98, 0xFF),
             rows: vec![
-                row(k!("Start with Windows"), k!("Open PixelPerch when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
-                row(k!("Look for updates"), k!("On GitHub, every hour; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
+                row(k!("Start with Windows"), k!("Open Arc when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
                 row(
                     k!("Show tray icon"),
                     k!("Without it, right-click the island for Settings and Quit"),
@@ -167,7 +178,7 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(
                     k!("Alt+Tab shows"),
-                    k!("PixelPerch's own has live windows gliding past, the chosen one large"),
+                    k!("Arc's own has live windows gliding past, the chosen one large"),
                     Control::Choice { table: "general", key: "alt_tab", options: OPENS, get: |c| opens(c.general.alt_tab) },
                 ).apart(),
                 row(
@@ -245,6 +256,11 @@ pub fn pages() -> Vec<Page> {
                     k!("Wider while music plays, with the title and artist beside the cover"),
                     toggle("island", "music_title", |c| c.island.music_title),
                 ),
+                row(
+                    k!("Characters"),
+                    k!("Now and then somebody visits the notch; never on energy saver, in games or while music plays"),
+                    toggle("general", "characters", |c| c.general.characters),
+                ),
                 row(k!("Language"), k!("Of the words in the island, the dock and Settings"), Control::Language),
             ],
         },
@@ -254,6 +270,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("Theme, shape and size of the island"),
             colour: Rgba(0xC9, 0x4F, 0xE0, 0xFF),
             rows: vec![
+                row(k!("Accent colour"), k!("For what is on, selected or in focus, and for the Arc logo"), Control::Accents),
                 row(k!("Theme"), k!("Colours of the island"), Control::Themes),
                 row(
                     k!("Windows accent colour"),
@@ -339,11 +356,11 @@ pub fn pages() -> Vec<Page> {
         Page {
             title: k!("Taskbar"),
             glyph: '\u{E75B}',
-            subtitle: k!("PixelPerch's own dock"),
+            subtitle: k!("Arc's own dock"),
             colour: Rgba(0x2F, 0x7F, 0xEA, 0xFF),
             rows: vec![
                 row(
-                    k!("Use PixelPerch's taskbar"),
+                    k!("Use Arc's taskbar"),
                     k!("Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar."),
                     toggle("taskbar", "enabled", |c| c.taskbar.enabled),
                 ),
@@ -471,27 +488,27 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Unread badges"), k!("Counts an app's new notifications on its icon"), toggle("taskbar", "badges", |c| c.taskbar.badges)).apart(),
                 row(
                     k!("Start button"),
-                    k!("The Windows logo in your accent colour, or in Windows' blue"),
+                    k!("The Arc logo in your accent colour, or plain"),
                     Control::Choice {
                         table: "taskbar",
                         key: "start_logo",
-                        options: &[("accent", k!("Accent colour")), ("windows", k!("Windows blue"))],
-                        get: |c| if c.taskbar.start_logo == StartLogo::Windows { "windows" } else { "accent" },
+                        options: &[("accent", k!("Accent colour")), ("plain", k!("White"))],
+                        get: |c| if c.taskbar.start_logo == StartLogo::Plain { "plain" } else { "accent" },
                     },
                 ),
                 row(k!("Start on the dock"), k!("Off: the Windows key still opens Start"), toggle("taskbar", "start", |c| c.taskbar.start)),
                 row(k!("Search on the dock"), k!("The button beside Start"), toggle("taskbar", "search", |c| c.taskbar.search)),
                 row(
                     k!("Start opens"),
-                    k!("PixelPerch's own has your pins, all apps, your account and power"),
+                    k!("Arc's own has your pins, all apps, your account and power"),
                     Control::Choice { table: "taskbar", key: "start_opens", options: OPENS, get: |c| opens(c.taskbar.start_opens) },
                 ),
                 row(
                     k!("Search opens"),
-                    k!("PixelPerch's own keeps its history apart from the island's"),
+                    k!("Arc's own keeps its history apart from the island's"),
                     Control::Choice { table: "taskbar", key: "search_opens", options: OPENS, get: |c| opens(c.taskbar.search_opens) },
                 ),
-                row(k!("With the Windows key too"), k!("It opens PixelPerch's Start, and Win+S its Search, where chosen above"), toggle("taskbar", "win_keys", |c| c.taskbar.win_keys)),
+                row(k!("With the Windows key too"), k!("It opens Arc's Start, and Win+S its Search, where chosen above"), toggle("taskbar", "win_keys", |c| c.taskbar.win_keys)),
                 row(k!("Microphone on the dock"), k!("Shows when it's muted or in use; a click opens its settings"), toggle("taskbar", "mic", |c| c.taskbar.mic)),
                 row(k!("Network on the dock"), k!("Wi-Fi or cable; a click shows how fast it is"), toggle("taskbar", "network", |c| c.taskbar.network)),
                 row(k!("Network speed always shown"), k!("Down and up beside the icon, every second"), toggle("taskbar", "net_speed", |c| c.taskbar.net_speed)),
@@ -501,7 +518,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("IME mode"), k!("Whether a Chinese, Japanese or Korean keyboard types its own letters or English"), toggle("taskbar", "ime", |c| c.taskbar.ime)),
                 row(
                     k!("Battery opens"),
-                    k!("PixelPerch's controls on the island, or Windows' quick settings"),
+                    k!("Arc's controls on the island, or Windows' quick settings"),
                     Control::Choice {
                         table: "taskbar",
                         key: "battery",
@@ -692,7 +709,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },
-        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Backup"), k!("Settings, notes, tasks and reminders in one file"), Control::Backup), row(k!("Updates"), "", Control::Updates)] },
+        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Backup"), k!("Settings, notes, tasks and reminders in one file"), Control::Backup), row(k!("Crash reports"), k!("Written on this PC when Arc stops; never sent anywhere"), Control::Crashes)] },
     ]
 }
 
@@ -829,9 +846,9 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..4, 4..10, 10..14, 14..15]);
+        assert_eq!(cards_of("General"), [0..2, 2..3, 3..9, 9..14, 14..15]);
         // The theme cards stand alone; sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..2, 2..6, 6..11, 11..14]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

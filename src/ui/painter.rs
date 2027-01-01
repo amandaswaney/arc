@@ -660,6 +660,21 @@ impl Painter<'_> {
         }
     }
 
+    /// Draws an SVG that has a `viewBox` into `r`, without keeping it.
+    pub fn svg_once(&mut self, xml: &str, r: RectF) -> Result<()> {
+        unsafe {
+            let ctx = self.ctx.cast::<ID2D1DeviceContext5>()?;
+            let data = SHCreateMemStream(Some(xml.as_bytes())).ok_or(windows::Win32::Foundation::E_OUTOFMEMORY)?;
+            let doc = ctx.CreateSvgDocument(&data, D2D_SIZE_F { width: r.w, height: r.h })?;
+            let mut was = Matrix3x2::default();
+            ctx.GetTransform(&mut was);
+            ctx.SetTransform(&(Matrix3x2 { m11: 1.0, m12: 0.0, m21: 0.0, m22: 1.0, m31: r.x, m32: r.y } * was));
+            ctx.DrawSvgDocument(&doc);
+            ctx.SetTransform(&was);
+        }
+        Ok(())
+    }
+
     pub fn svg(&mut self, doc: &ID2D1SvgDocument, r: RectF) {
         let Ok(ctx) = self.ctx.cast::<ID2D1DeviceContext5>() else { return };
         self.upright(r, |_, r| unsafe {
@@ -738,6 +753,14 @@ pub mod shot {
     use crate::panels::PanelId;
     use crate::ui::hit::HitRegion;
 
+    /// The usual theme, or (NP_ARC) Arc as it starts.
+    fn theme() -> Theme {
+        if std::env::var_os("NP_ARC").is_none() {
+            return Theme::default();
+        }
+        crate::config::parse(crate::config::FIRST).unwrap().active_theme().clone()
+    }
+
     pub fn device() -> ID2D1Device {
         unsafe {
             let mut d3d = None;
@@ -765,7 +788,7 @@ pub mod shot {
             place(&ctx, scale, POINT { x: offset.0, y: offset.1 });
             ctx.Clear(Some(&d2d_color(back)));
             let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED).unwrap();
-            let (theme, cache) = (Theme::default(), TextCache::default());
+            let (theme, cache) = (theme(), TextCache::default());
             let brush = ctx.CreateSolidColorBrush(&d2d_color(theme.text), None).unwrap();
             f(&mut Painter { ctx: ctx.clone(), theme: &theme, dwrite: &dwrite, cache: &cache, brush, shapes: None, mirror: None, cursor: None, shows: 1.0 });
             ctx.EndDraw(None, None).unwrap();
@@ -897,7 +920,7 @@ mod tests {
         use windows::Win32::Graphics::DirectWrite::{DWRITE_FACTORY_TYPE_SHARED, DWriteCreateFactory};
         let dwrite: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) }.unwrap();
         assert!(has_font(&dwrite, w!("Segoe UI")), "every Windows has Segoe UI");
-        assert!(!has_font(&dwrite, w!("PixelPerch's own font")));
+        assert!(!has_font(&dwrite, w!("Arc's own font")));
     }
 
     #[test]

@@ -13,6 +13,10 @@ unsafe extern "system" {
 const LZMS: u32 = 5;
 
 pub fn unpack(packed: &[u8]) -> Option<Vec<u8>> {
+    // Built where Windows' compression isn't (build.rs).
+    if let Some(plain) = packed.strip_prefix(b"ARC-PLAIN") {
+        return Some(plain.to_vec());
+    }
     let (mut handle, mut size) = (0isize, 0usize);
     // SAFETY: the sizes given are those of the buffers.
     unsafe {
@@ -37,7 +41,7 @@ mod tests {
     fn a_language_comes_out_as_it_went_in() {
         let packed = include_bytes!(concat!(env!("OUT_DIR"), "/de.packed"));
         assert_eq!(unpack(packed).as_deref(), Some(include_bytes!("lang/de.txt").as_slice()));
-        assert!(packed.len() * 2 < include_bytes!("lang/de.txt").len());
+        assert!(packed.starts_with(b"ARC-PLAIN") || packed.len() * 2 < include_bytes!("lang/de.txt").len());
         assert_eq!(unpack(b"not packed at all"), None);
     }
 }

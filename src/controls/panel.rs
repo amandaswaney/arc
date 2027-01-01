@@ -1616,7 +1616,7 @@ mod tests {
         let cfg = crate::config::Config::default();
         for (name, theme) in &cfg.themes {
             assert_eq!(battery_color(false, theme), theme.text, "{name}");
-            let want = if name == "light" { CHARGING_ON_LIGHT } else { CHARGING };
+            let want = if name == "light" || name == "arclight" { CHARGING_ON_LIGHT } else { CHARGING };
             assert_eq!(battery_color(true, theme), want, "{name}");
         }
     }

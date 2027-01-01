@@ -67,6 +67,8 @@ pub enum SizeClass {
     Collapsed,
     /// Closed while music plays, wider for the song's title and artist.
     Music,
+    /// Closed while a character visits (`characters.rs`).
+    Scene,
     /// A brief small popup: an icon with a level or one word.
     Level,
     /// A brief popup with two lines of text (a notification).
@@ -75,7 +77,7 @@ pub enum SizeClass {
 }
 
 impl SizeClass {
-    pub const ALL: [SizeClass; 7] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
+    pub const ALL: [SizeClass; 8] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Scene, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
 
     pub fn is_popup(self) -> bool {
         matches!(self, SizeClass::Level | SizeClass::Popup)
@@ -116,6 +118,7 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
                 (w, h)
             }
         }
+        SizeClass::Scene => (crate::characters::SIZE.0 + 2.0 * shoulder_dip(cfg, size), crate::characters::SIZE.1),
         SizeClass::Collapsed => (cfg.collapsed_w, cfg.collapsed_h),
         SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(cfg.expanded_w.max(OPEN_WIDTH_MIN)), cfg.collapsed_h),
         SizeClass::Level | SizeClass::Popup => {
@@ -126,10 +129,18 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
     }
 }
 
+/// The top corners belong to the window below: minimise, maximise and close
+/// are there, and a click in the very corner has to reach them. The island
+/// stops this far before both (DIP).
+pub const CORNER_DIP: f32 = 160.0;
+/// On a screen too narrow for that, it is at least this wide (DIP).
+const SMALL_DIP: f32 = 200.0;
+
 /// The island's screen rectangle: horizontally centred on the monitor, at the top.
 pub fn island_rect(monitor: RectI, scale: f32, cfg: &IslandCfg, size: SizeClass) -> RectI {
     let (w_dip, h_dip) = island_size_dip(cfg, size);
-    let w = (w_dip * scale).round() as i32;
+    let most = monitor.width() - 2 * (CORNER_DIP * scale).ceil() as i32;
+    let w = ((w_dip * scale).round() as i32).min(most.max((SMALL_DIP * scale) as i32));
     let h = (h_dip * scale).round() as i32;
     let top = match (cfg.shape, size) {
         (_, SizeClass::Slim) | (Shape::Hanging, _) => monitor.top,
@@ -194,6 +205,7 @@ pub fn corner_radius(cfg: &IslandCfg, size: SizeClass, scale: f32) -> f32 {
     let r = match size {
         SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music => cfg.radius_collapsed,
         SizeClass::Level | SizeClass::Popup | SizeClass::Expanded => cfg.radius_expanded,
+        SizeClass::Scene => 20.0,
     };
     r.min(h / 2.0) * scale
 }
@@ -218,6 +230,25 @@ mod tests {
         assert_eq!(below_top_bar(screen, left_bar, 5), RectI { top: 53, ..screen });
     }
     use crate::config::{IslandCfg, Shape};
+
+    #[test]
+    fn the_corner_always_belongs_to_the_window_below() {
+        // The laptop, an external screen, one stood on its side, a small one.
+        for (w, h, scale) in [(1920, 1200, 1.25), (1920, 1080, 1.0), (2560, 1440, 1.0), (2560, 1600, 1.5), (1080, 1920, 1.0), (1366, 768, 1.0)] {
+            for left in [0, -w, 1920] {
+                let screen = RectI { left, top: 0, right: left + w, bottom: h };
+                for open in [520.0, 560.0, 800.0] {
+                    let cfg = IslandCfg { expanded_w: open, collapsed_w: 320.0, ..IslandCfg::default() };
+                    let keep = (CORNER_DIP * scale) as i32;
+                    for size in SizeClass::ALL {
+                        let r = island_rect(screen, scale, &cfg, size);
+                        assert!(screen.right - r.right >= keep && r.left - screen.left >= keep, "{size:?} on {w}x{h} at {scale}");
+                    }
+                    assert!(!frame_rect(screen, scale, &cfg).contains(screen.right - 1, 0));
+                }
+            }
+        }
+    }
 
     #[test]
     fn the_thin_line_is_never_thinner_than_two_or_thicker_than_twelve() {

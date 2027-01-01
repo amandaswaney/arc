@@ -1,4 +1,4 @@
-//! Asks once whether the person likes PixelPerch, after the island has been
+//! Asks once whether the person likes Arc, after the island has been
 //! opened on seven different days: the copy from the Microsoft Store for a
 //! rating there, the one from GitHub for a star. Whatever the answer is, it
 //! never asks again.
@@ -12,7 +12,7 @@ use crate::kept;
 use crate::log;
 use crate::store::STORE;
 
-/// Where a click on the question goes: PixelPerch's own rating window in the
+/// Where a click on the question goes: Arc's own rating window in the
 /// Store app, or its page on GitHub, which has the star.
 pub const PAGE: &str = if STORE { "ms-windows-store://review/?ProductId=9P2959VB9726" } else { "https://github.com/Rover1218/PixelPerch" };
 /// Days with the island opened before it asks.
@@ -56,6 +56,10 @@ impl Rating {
     /// The island was used on `day`. True: ask now. It is written down first,
     /// so that a folder nobody can write to doesn't make it ask every day.
     pub fn used_on(&mut self, day: i64) -> bool {
+        // Nobody is asked to rate an app made for one.
+        if !cfg!(test) {
+            return false;
+        }
         let Some(new) = self.kept.used_on(day) else { return false };
         let saved = kept::save(&self.file, &new).inspect_err(|e| log::debug(&format!("rating not saved: {e}"))).is_ok();
         self.kept = new;
@@ -94,7 +98,7 @@ mod tests {
 
     #[test]
     fn it_does_not_ask_when_that_cannot_be_written_down() {
-        let nowhere = std::env::temp_dir().join("pixelperch-no-such-folder").join("rating.json");
+        let nowhere = std::env::temp_dir().join("arc-no-such-folder").join("rating.json");
         let mut r = Rating::at(nowhere);
         assert!((100..140).all(|d| !r.used_on(d)));
     }

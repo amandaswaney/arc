@@ -32,6 +32,8 @@ use std::cell::Cell;
 use crate::config::{Backdrop, Rgba, Theme};
 use crate::events::WM_APP_ANIM_DONE;
 use crate::render::device::RenderDevice;
+use crate::render::rim::Rim;
+use crate::render::stage::Stage;
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
 
 /// Spring feel: slightly under-damped, quick.
@@ -70,6 +72,10 @@ pub struct IslandVisual {
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
     shoulders: Shoulders,
+    /// The glass's bright edge; none where this PC couldn't make it.
+    rim: Option<Rim>,
+    /// A character's scene, over the content.
+    stage: Option<Stage>,
     /// `at`: where the content's corner is in the window. The content stays
     /// there while the island's offset springs.
     anchor: CompositionPropertySet,
@@ -238,6 +244,10 @@ impl IslandVisual {
         // Keep the content where the island is going while the island's
         // offset animates, so the clip reveals/hides it instead of sliding it.
         let shoulders = Shoulders::new(c, &dev.d2d_factory, &root, &island)?;
+        // Only for the eyes: without it the glass is still there.
+        let rim = if crate::crash::careful() { None } else {
+            Rim::new(c, &island, &tint.cast()?, &geometry.cast()?).inspect_err(|e| crate::log::debug(&format!("no rim: {e}"))).ok()
+        };
         let anchor = c.CreatePropertySet()?;
         anchor.InsertVector3(&HSTRING::from("at"), Vector3::default())?;
         let pin = c.CreateExpressionAnimationWithExpression(&HSTRING::from("anchor.at - island.Offset"))?;
@@ -271,6 +281,8 @@ impl IslandVisual {
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
             shoulders,
+            rim,
+            stage: None,
             anchor,
             content_from_island: false,
             content_after: None,
@@ -308,7 +320,31 @@ impl IslandVisual {
         self.pace = pace.clamp(0.25, 4.0);
     }
 
+    /// Starts a scene over the content, `at` px from the content's corner.
+    pub fn play(&mut self, stage: Stage, at: Vector2) -> Result<()> {
+        self.stop_playing();
+        stage.root.SetOffset(Vector3 { x: at.x, y: at.y, z: 0.0 })?;
+        self.content.Children()?.InsertAtTop(&stage.root)?;
+        self.stage = Some(stage);
+        Ok(())
+    }
+
+    /// The scene goes, and its pictures with it.
+    pub fn stop_playing(&mut self) {
+        if let Some(s) = self.stage.take()
+            && let Err(e) = self.content.Children().and_then(|c| c.Remove(&s.root))
+        {
+            crate::log::debug(&format!("a scene stays: {e}"));
+        }
+    }
+
     pub fn set_theme(&mut self, t: &Theme) -> Result<()> {
+        if let Some(r) = &self.rim {
+            let scale = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(HWND(self.hwnd as *mut _)) }.max(96) as f32 / 96.0;
+            let words = u32::from(t.text.0) + u32::from(t.text.1) + u32::from(t.text.2);
+            r.show(t.backdrop == Backdrop::Glass)?;
+            r.set_look(&self.dev_compositor, scale, words < 3 * 128)?;
+        }
         let c = &self.dev_compositor;
         match t.backdrop {
             // No blur behind (transparency effects off, or Windows 10): show
@@ -369,6 +405,9 @@ impl IslandVisual {
         let (geo_off, geo_size) = body_clip(hang, size, radius, shoulder);
         let sh = if hang.is_some() { shoulder } else { 0.0 };
         self.shoulders.set_size(hang.unwrap_or(Edge::Top), sh)?;
+        if let Some(r) = &self.rim {
+            r.leave_out(hang, sh)?;
+        }
         let snap = std::mem::take(&mut self.snap_content);
         if self.content_from_island {
             let shrinks = animate && !snap && size.x * size.y < self.shape_size.x * self.shape_size.y;
@@ -715,7 +754,7 @@ mod tests {
             let at = RectI { left: 40, top: 200, right: 40 + W, bottom: 200 + H };
             let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
             let hwnd =
-                unsafe { CreateWindowExW(ex, w!("Static"), w!("PixelPerch test"), WS_POPUP, at.left, at.top, W, H, None, None, None, None).unwrap() };
+                unsafe { CreateWindowExW(ex, w!("Static"), w!("Arc test"), WS_POPUP, at.left, at.top, W, H, None, None, None, None).unwrap() };
             let mut v = IslandVisual::new(&dev, hwnd).unwrap();
             v.resize_content(&dev, W as f32, H as f32).unwrap();
             unsafe {
@@ -932,7 +971,7 @@ mod tests {
     #[ignore = "moves the pointer onto the running app's island"]
     fn live_the_running_island_opens_where_it_is() {
         use windows::Win32::Foundation::{POINT, RECT};
-        let hwnd = unsafe { FindWindowW(crate::window::overlay::CLASS_NAME, None) }.expect("PixelPerch is running");
+        let hwnd = unsafe { FindWindowW(crate::window::overlay::CLASS_NAME, None) }.expect("Arc is running");
         let mut r = RECT::default();
         unsafe { GetWindowRect(hwnd, &mut r).unwrap() };
         let at = RectI { left: r.left - 40, top: r.top, right: r.right + 40, bottom: r.top + 70 };

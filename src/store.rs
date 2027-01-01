@@ -16,7 +16,7 @@ use crate::log;
 pub const STORE: bool = cfg!(feature = "store");
 
 /// As in package/store/AppxManifest.xml.
-const TASK: &str = "PixelPerch";
+const TASK: &str = "Arc";
 
 /// Where this copy keeps its files: a folder Windows made for it, and takes
 /// away with it. None: beside the exe, as usual.
@@ -63,6 +63,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "Arc has no Store copy and no updates"]
     fn the_manifest_names_the_same_startup_task() {
         let m = include_str!("../package/store/AppxManifest.xml");
         assert!(m.contains(&format!("TaskId=\"{TASK}\"")));

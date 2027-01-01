@@ -3,12 +3,17 @@
 fn main() {
     pack_languages();
     pack_changelog();
+    // Which build a crash report is from.
+    println!("cargo:rerun-if-env-changed=ARC_BUILD");
+    println!("cargo:rustc-env=ARC_BUILD={}", std::env::var("ARC_BUILD").unwrap_or_else(|_| "by hand".into()));
     println!("cargo:rerun-if-changed=res/app.rc");
     println!("cargo:rerun-if-changed=res/app.manifest");
-    println!("cargo:rerun-if-changed=res/pixelperch.ico");
+    println!("cargo:rerun-if-changed=res/arc.ico");
     // Its DLLs come from System32 only: the setup runs in the downloads
     // folder, where anyone's DLL may lie, and asks for an administrator.
-    println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+    if std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "msvc") {
+        println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+    }
     let store = std::env::var_os("CARGO_FEATURE_STORE").is_some();
     let arm = std::env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|a| a == "aarch64");
     let rc = if store || arm { other_resources(store, arm) } else { "res/app.rc".into() };
@@ -31,7 +36,7 @@ fn other_resources(store: bool, arm: bool) -> std::path::PathBuf {
     let text = if arm { text.replace(x64, arm64) } else { text };
     std::fs::write(out.join("other.manifest"), text).expect("other.manifest");
     let path = |p: std::path::PathBuf| p.display().to_string().replace('\\', "/");
-    let rc = format!("1 24 \"{}\"\n1 ICON \"{}\"\n", path(out.join("other.manifest")), path(here.join("res/pixelperch.ico")));
+    let rc = format!("1 24 \"{}\"\n1 ICON \"{}\"\n", path(out.join("other.manifest")), path(here.join("res/arc.ico")));
     std::fs::write(out.join("other.rc"), rc).expect("other.rc");
     out.join("other.rc")
 }
@@ -58,6 +63,14 @@ fn pack_languages() {
     }
 }
 
+/// Built on another system, where Windows' compression isn't: as it is, with a
+/// mark in front that src/i18n/pack.rs knows.
+#[cfg(not(windows))]
+fn pack(data: &[u8]) -> Vec<u8> {
+    [b"ARC-PLAIN".as_slice(), data].concat()
+}
+
+#[cfg(windows)]
 #[link(name = "cabinet", kind = "raw-dylib")]
 unsafe extern "system" {
     fn CreateCompressor(algorithm: u32, allocation: *const std::ffi::c_void, handle: *mut isize) -> i32;
@@ -65,6 +78,7 @@ unsafe extern "system" {
     fn CloseCompressor(handle: isize) -> i32;
 }
 
+#[cfg(windows)]
 fn pack(data: &[u8]) -> Vec<u8> {
     const LZMS: u32 = 5;
     let (mut handle, mut size) = (0isize, 0usize);

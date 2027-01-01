@@ -42,7 +42,7 @@ use crate::render::island::IslandVisual;
 use crate::render::shoulder::Edge;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 
-pub const CLASS: PCWSTR = w!("PixelPerchBar");
+pub const CLASS: PCWSTR = w!("ArcBar");
 
 /// Room for zoomed icons (DIP). Keep it even at rest so the glass and
 /// the buttons stay put when the pointer comes and goes (#132).
@@ -62,9 +62,6 @@ fn whole_px_dip(dip: f32, scale: f32) -> f32 {
 }
 /// The magnifier on the search button (DIP).
 const SEARCH_ICON: f32 = 19.0;
-/// The Windows logo on the Start button (DIP).
-const LOGO: f32 = 16.0;
-const LOGO_GAP: f32 = 1.5;
 /// The square behind an icon (DIP): its size, the least room left on each
 /// side across the dock, and the least gap to the next one.
 const HIGHLIGHT: f32 = 28.0;
@@ -359,7 +356,7 @@ fn create_window(r: RectI) -> Result<HWND> {
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            w!("PixelPerch taskbar"),
+            w!("Arc taskbar"),
             WS_POPUP,
             r.left,
             r.top,
@@ -971,7 +968,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
     p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
     if has_room(parts.start) {
-        windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
+        arc_logo(p, parts.start, logo_colour(scene.start_logo, scene.accent, p.theme.text), look.zoom(parts.start));
     }
     if let Some(cell) = parts.search {
         p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), theme.text);
@@ -1159,25 +1156,31 @@ fn pill_rect(cell: RectF, side: Side, active: bool, zoom: f32) -> RectF {
     }
 }
 
-/// The Start squares' colours: top left, top right, bottom left, bottom right.
-fn logo_colours(logo: StartLogo, accent: Rgba) -> [Rgba; 4] {
+/// The logo's colour: the accent, the words' colour, or Windows' blue.
+fn logo_colour(logo: StartLogo, accent: Rgba, text: Rgba) -> Rgba {
     match logo {
-        StartLogo::Accent => [accent; 4],
-        // Windows' blue, light at the top left and deepest at the bottom right.
-        StartLogo::Windows => [Rgba(0x4C, 0xC2, 0xFF, 0xFF), Rgba(0x2B, 0xA4, 0xF5, 0xFF), Rgba(0x1A, 0x92, 0xEC, 0xFF), Rgba(0x00, 0x78, 0xD4, 0xFF)],
+        StartLogo::Accent => accent,
+        StartLogo::Plain => text,
+        StartLogo::Windows => Rgba(0x4C, 0xC2, 0xFF, 0xFF),
     }
 }
 
-/// Four squares, centred in the Start cell.
-fn windows_logo(p: &mut Painter, cell: RectF, colours: [Rgba; 4], zoom: f32) {
-    let size = LOGO * zoom;
-    let sq = (size - LOGO_GAP) / 2.0;
-    let x0 = cell.x + (cell.w - size) / 2.0;
-    let y0 = cell.y + (cell.h - size) / 2.0;
-    for ((dx, dy), c) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].into_iter().zip(colours) {
-        let r = RectF { x: x0 + dx * (sq + LOGO_GAP), y: y0 + dy * (sq + LOGO_GAP), w: sq, h: sq };
-        p.round_rect(r, 1.5, c);
-    }
+/// Arc's letter a on its tile, centred in the Start cell: a ring and a
+/// straight line beside it.
+fn arc_logo(p: &mut Painter, cell: RectF, c: Rgba, zoom: f32) {
+    let size = ICON * zoom;
+    let tile = RectF { x: cell.x + (cell.w - size) / 2.0, y: cell.y + (cell.h - size) / 2.0, w: size, h: size };
+    p.round_rect(tile, size * 0.24, c);
+    p.sheen(tile, size * 0.24, Rgba(0xFF, 0xFF, 0xFF, 0xFF), 0x30);
+    let light = 0.2126 * f32::from(c.0) + 0.7152 * f32::from(c.1) + 0.0722 * f32::from(c.2) > 110.0;
+    let ink = if light { Rgba(0x04, 0x20, 0x3A, 0xFF) } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) };
+    // In a square of 64: the ring around (29.3, 32) with a radius of 15.1,
+    // lines 10.3 thick.
+    let u = size / 64.0;
+    let (cx, cy, r, thick) = (tile.x + 29.3 * u, tile.y + 32.0 * u, 15.1 * u, 10.3 * u);
+    let out = r + thick / 2.0;
+    p.round_rect_stroke(RectF { x: cx - out, y: cy - out, w: 2.0 * out, h: 2.0 * out }, out, thick, ink);
+    p.round_rect(RectF { x: cx + r - thick / 2.0, y: cy - r - thick / 2.0, w: thick, h: 2.0 * r + thick }, thick / 2.0, ink);
 }
 
 /// Wi-Fi by its bars, a cable when wired, a faint Wi-Fi when offline.
@@ -1361,13 +1364,10 @@ mod tests {
     }
 
     #[test]
-    fn the_start_logo_takes_the_accent_or_windows_blue() {
-        assert_eq!(logo_colours(StartLogo::Accent, MIC_TEST_ACCENT), [MIC_TEST_ACCENT; 4]);
-        let blue = logo_colours(StartLogo::Windows, MIC_TEST_ACCENT);
-        // Light at the top left, darkest at the bottom right, all blue.
-        assert!(blue[0].2 >= blue[1].2 && blue[1].2 >= blue[3].2);
-        assert!(blue[0].1 > blue[3].1);
-        assert!(blue.iter().all(|c| c.2 > c.0 && c.3 == 0xFF));
+    fn the_start_logo_takes_the_accent_or_the_words_colour() {
+        let text = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+        assert_eq!(logo_colour(StartLogo::Accent, MIC_TEST_ACCENT, text), MIC_TEST_ACCENT);
+        assert_eq!(logo_colour(StartLogo::Plain, MIC_TEST_ACCENT, text), text);
     }
 
     #[test]
@@ -1664,7 +1664,7 @@ mod tests {
                 app(p, '\u{E756}', Rgba(0x22, 0x2A, 0x3A, 0xFF), (true, false), None),
                 app(p, '\u{E7FC}', Rgba(0x22, 0xC5, 0x5E, 0xFF), (false, false), None),
             ];
-            let theme = Theme::default();
+            let theme = p.theme.clone();
             let scene = BarScene {
                 clock: Some(if compare.is_some() { ("14:48".into(), "26 Dec".into()) } else { super::super::clock::clock_text() }),
                 accent: theme.accent,

@@ -109,6 +109,9 @@ const ACCENT_WAIT_MS: u32 = 300;
 const TIMER_LYRIC: usize = 18;
 /// The old content has faded out: the closed island's comes in.
 const TIMER_REVEAL: usize = 19;
+/// The next character comes, and the one that is there goes.
+const TIMER_VISIT: usize = 21;
+const TIMER_VISIT_ENDS: usize = 22;
 /// config.toml couldn't be read: another look soon, as Windows says nothing
 /// when it can be.
 const TIMER_CONFIG: usize = 20;
@@ -272,6 +275,11 @@ pub struct App {
     stood_in: bool,
     tray: Tray,
     taskbar_created: u32,
+    /// A character is on the notch: which.
+    visitor: Option<usize>,
+    last_visitor: Option<usize>,
+    visits: usize,
+    visits_on: bool,
     /// Single-instance mutex; released early on Restart.
     mutex: HANDLE,
 }
@@ -654,7 +662,9 @@ impl App {
     /// `config_text` is what `cfg` was read from.
     pub fn new(cfg: Config, config_text: Option<String>, tx: EventSender, rx: Receiver<AppEvent>, mutex: HANDLE) -> Result<Self> {
         let hwnd = tx.hwnd();
+        log::debug("start: graphics");
         let dev = RenderDevice::new()?;
+        log::debug("start: glass");
         let mut visual = IslandVisual::new(&dev, hwnd)?;
         visual.content_from_island();
         visual.set_theme(cfg.active_theme())?;
@@ -743,11 +753,17 @@ impl App {
             stood_in: false,
             tray,
             taskbar_created,
+            visitor: None,
+            last_visitor: None,
+            visits: 0,
+            visits_on: false,
             mutex,
         };
         app.resize_content()?;
+        log::debug("start: dock");
         taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
         crate::switcher::sync(&app.cfg.current, &app.dev);
+        log::debug("start: notch");
         app.update_foreground_watch();
         app.presence = app.compute_presence();
         app.place(app.rest_size(), false)?;
@@ -761,12 +777,13 @@ impl App {
             log::debug(&format!("clipboard listener failed: {e}"));
         }
         app.apply_autostart();
+        app.await_visit(crate::characters::FIRST_MS);
         app.look_at_wallpaper(false);
         if app.config_text.is_none() {
             app.tx.send(AppEvent::ConfigChanged);
         }
         match update::finish() {
-            Some(Finished::New) => app.note(GLYPH_UPDATE, tr("Updated"), &trf("This is PixelPerch {}", &[&env!("CARGO_PKG_VERSION")])),
+            Some(Finished::New) => app.note(GLYPH_UPDATE, tr("Updated"), &trf("This is Arc {}", &[&env!("CARGO_PKG_VERSION")])),
             Some(Finished::Not) => app.push_popup(PopupKind::Error(tr("The update couldn't be put in place. Nothing has changed.").into())),
             None => {}
         }
@@ -775,7 +792,7 @@ impl App {
 
     /// Listens for Caps Lock only while its popup can show.
     fn update_caps_lock(&mut self) {
-        let takes_keys = taskbar::enabled() || self.cfg.current.general.alt_tab == crate::config::Opens::PixelPerch;
+        let takes_keys = taskbar::enabled() || self.cfg.current.general.alt_tab == crate::config::Opens::Arc;
         let ours_in_front = takes_keys && taskbar::winwatch::foreground().is_some_and(taskbar::winwatch::is_this_program);
         let want = listens_for_caps(self.cfg.current.popups.caps_lock, self.size, ours_in_front);
         if want == self.caps_registered {
@@ -1136,7 +1153,10 @@ impl App {
             closed_lyrics && music.pin_closed_lyrics,
             island.music_line,
         );
-        rest_size_for(self.presence, live.is_some(), island.idle, island.music_line, island.music_title || closed_lyrics, pin_lyrics)
+        match rest_size_for(self.presence, live.is_some(), island.idle, island.music_line, island.music_title || closed_lyrics, pin_lyrics) {
+            SizeClass::Idle if self.visitor.is_some() => SizeClass::Scene,
+            size => size,
+        }
     }
 
     /// Whether music started or ended while closed, for another size, or to
@@ -1146,6 +1166,73 @@ impl App {
         let rest = self.rest_size();
         let seen = !unseen(rest, self.is_live(), self.cfg.current.island.idle);
         closed && !self.paused && self.presence != Presence::Hidden && (self.size != rest || self.visual.is_seen() != seen)
+    }
+
+    /// Starts the wait for the next character, when they are wanted.
+    fn await_visit(&mut self, ms: u32) {
+        let on = self.cfg.current.general.characters && !crate::crash::careful();
+        self.visits_on = on;
+        unsafe {
+            if on {
+                SetTimer(Some(self.hwnd()), TIMER_VISIT, ms, None);
+            } else {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_VISIT);
+            }
+        }
+        if !on {
+            self.end_visit();
+        }
+    }
+
+    /// Nothing goes on, nothing is in the way, and the PC isn't saving energy.
+    fn has_time_for_a_visit(&self) -> bool {
+        self.size == SizeClass::Idle
+            && self.presence == Presence::Normal
+            && !self.paused
+            && self.visitor.is_none()
+            && !self.gpu_lost
+            && self.panels.iter().all(|p| p.countdown().is_none())
+            && crate::ui::hover::animations_on()
+            && !crate::launch::on_energy_saver()
+    }
+
+    /// The next character comes. `asked`: from the menu, where every one has a
+    /// turn, also those of other months.
+    fn visit(&mut self, asked: bool) {
+        if !self.has_time_for_a_visit() {
+            return;
+        }
+        let all = crate::characters::all();
+        let month = chrono::Datelike::month(&chrono::Local::now());
+        let who = if asked { (!all.is_empty()).then(|| self.last_visitor.map_or(0, |i| (i + 1) % all.len())) } else { crate::characters::next(all, month, self.last_visitor, self.visits) };
+        let Some(who) = who else { return };
+        let scale = self.monitor.scale;
+        let time = clock::clock_text().0;
+        let stage = crate::render::stage::Stage::new(&self.dev, &self.text, self.cfg.current.active_theme(), &all[who], &time, scale);
+        let at = Vector2 { x: crate::layout::shoulder_dip(&self.cfg.current.island, SizeClass::Scene) * scale, y: 0.0 };
+        if let Err(e) = stage.and_then(|s| self.visual.play(s, at)) {
+            log::debug(&format!("{} didn't come: {e}", all[who].id));
+            return;
+        }
+        (self.visitor, self.last_visitor) = (Some(who), Some(who));
+        self.visits += 1;
+        unsafe {
+            SetTimer(Some(self.hwnd()), TIMER_VISIT_ENDS, (all[who].secs * 1000.0) as u32 + crate::characters::LINGER_MS, None);
+        }
+        self.refresh_rest();
+    }
+
+    /// The character goes, and the clock comes back.
+    fn end_visit(&mut self) {
+        if self.visitor.take().is_none() {
+            return;
+        }
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_VISIT_ENDS);
+        }
+        self.refresh_rest();
+        // What its pictures took goes back too.
+        self.rest_later();
     }
 
     /// The closed island takes its new size.
@@ -1173,6 +1260,12 @@ impl App {
     /// the island springs to its new size and place inside it. The window
     /// moves only for another monitor or island settings.
     pub fn place(&mut self, size: SizeClass, animate: bool) -> Result<()> {
+        // Something else is shown: a visit is over.
+        if size != SizeClass::Scene && self.visitor.take().is_some() {
+            unsafe {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_VISIT_ENDS);
+            }
+        }
         let island = &self.cfg.current.island;
         let scale = self.monitor.scale;
         let area = self.island_area();
@@ -1316,6 +1409,9 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
+        if self.size != SizeClass::Scene {
+            self.visual.stop_playing();
+        }
         let theme = self.cfg.current.active_theme().clone();
         let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
@@ -1384,6 +1480,8 @@ impl App {
                         }
                     }
                 }
+                // All of it is the scene's (`visit`).
+                SizeClass::Scene => {}
                 // A popup on its way out has nothing left to show.
                 SizeClass::Level | SizeClass::Popup => {}
                 SizeClass::Collapsed | SizeClass::Music => {
@@ -2088,6 +2186,9 @@ impl App {
             self.panels = arrange_panels(&new_order, old, &self.tx);
             self.active = active_id.and_then(|id| self.panels.iter().position(|p| p.id() == id)).unwrap_or(0);
         }
+        if self.visits_on != (self.cfg.current.general.characters && !crate::crash::careful()) {
+            self.await_visit(crate::characters::FIRST_MS);
+        }
         self.update_foreground_watch();
         self.tell_tabs();
         let hwnd = self.tx.hwnd();
@@ -2314,8 +2415,9 @@ impl App {
             TrayCommand::Restart => self.restart(),
             TrayCommand::Quit => self.quit(),
             TrayCommand::Update => self.install_update(),
-            TrayCommand::ShowWindowsTaskbar | TrayCommand::UsePixelPerchTaskbar => {
-                let enabled = cmd == TrayCommand::UsePixelPerchTaskbar;
+            TrayCommand::Visit => self.visit(true),
+            TrayCommand::ShowWindowsTaskbar | TrayCommand::UseArcTaskbar => {
+                let enabled = cmd == TrayCommand::UseArcTaskbar;
                 let value = if enabled { "true" } else { "false" };
                 let saved = if self.cfg.current.taskbar.preview {
                     crate::settings::edit::save_keys("taskbar", &[("preview", "false"), ("enabled", value)])
@@ -2641,6 +2743,15 @@ impl App {
             WM_TIMER if wparam.0 == TIMER_IDLE => {
                 // The next minute (redrawing sets the timer again).
                 self.redraw();
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_VISIT => {
+                self.visit(false);
+                self.await_visit(crate::characters::EVERY_MS);
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_VISIT_ENDS => {
+                self.end_visit();
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_REST => {
@@ -3143,7 +3254,7 @@ fn choose_monitor(cfg: &Config) -> Option<MonitorInfo> {
 fn open_settings_file() {
     let path = config::config_path();
     if !path.exists() {
-        let _ = std::fs::write(&path, "# PixelPerch settings. Empty = all defaults. See README for every option.\n");
+        let _ = std::fs::write(&path, "# Arc settings. Empty = all defaults. See README for every option.\n");
     }
     unsafe {
         ShellExecuteW(None, w!("open"), &HSTRING::from(path.as_os_str()), None, None, SW_SHOWNORMAL);
@@ -3160,7 +3271,12 @@ fn colours_changed(lparam: LPARAM) -> bool {
 
 /// Loads config at startup, with its text; on error returns defaults plus the error.
 pub fn load_startup_config() -> (Config, Option<String>, Option<config::ConfigError>) {
-    load_config(&config::config_path())
+    let path = config::config_path();
+    // The first start: Arc as it was designed. Every line can be changed in Settings.
+    if !path.exists() {
+        let _ = std::fs::write(&path, config::FIRST);
+    }
+    load_config(&path)
 }
 
 pub fn load_config(path: &Path) -> (Config, Option<String>, Option<config::ConfigError>) {

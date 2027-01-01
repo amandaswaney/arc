@@ -220,10 +220,17 @@ pub fn register(dir: &Path, ask: bool) -> Outcome {
     give(dir, ask)
 }
 
+const OWN_PACKAGE: bool = false;
+
 /// For the running app at `exe`, which has no identity. Being registered
 /// isn't enough then: the program may carry the setup's name (#253), or
 /// Windows has lost track of the package, so it is registered again.
 pub fn set_up(exe: &Path) -> Outcome {
+    // The package here is the original project's, signed with its certificate:
+    // Arc needs one of its own before it may read Windows' notifications.
+    if !OWN_PACKAGE {
+        return Outcome::Failed("This build of Arc can't show Windows' notifications yet.".into());
+    }
     if crate::store::STORE {
         return Outcome::Done;
     }

@@ -38,8 +38,8 @@ const DARKER: f32 = 0.6;
 /// Which of ours a button or key opens, if the settings say so.
 pub fn ours(cfg: &TaskbarCfg, ui: ShellUi) -> Option<What> {
     match ui {
-        ShellUi::Start if cfg.start_opens == Opens::PixelPerch => Some(What::Start),
-        ShellUi::Search if cfg.search_opens == Opens::PixelPerch => Some(What::Search),
+        ShellUi::Start if cfg.start_opens == Opens::Arc => Some(What::Start),
+        ShellUi::Search if cfg.search_opens == Opens::Arc => Some(What::Search),
         _ => None,
     }
 }
@@ -388,7 +388,11 @@ fn start_rect(anchor: RectI, size: (f32, f32), screen: RectI, scale: f32, side: 
     let px = |v: f32| (v * scale).round() as i32;
     let m = px(layout::MARGIN);
     let (w, h) = (px(size.0), px(size.1));
-    let r = geometry::flyout_rect(anchor, w - 2 * m, h - 2 * m, screen, px(FROM_DOCK), side);
+    let mut r = geometry::flyout_rect(anchor, w - 2 * m, h - 2 * m, screen, px(FROM_DOCK), side);
+    // In the middle of the screen, wherever its button is.
+    if !side.is_vertical() {
+        r.left = screen.left + (screen.width() - (w - 2 * m)) / 2;
+    }
     RectI { left: r.left - m, top: r.top - m, right: r.left - m + w, bottom: r.top - m + h }
 }
 
@@ -410,7 +414,7 @@ mod tests {
         let t = TaskbarCfg::default();
         assert_eq!(ours(&t, ShellUi::Start), None);
         assert_eq!(ours(&t, ShellUi::Search), None);
-        let t = TaskbarCfg { start_opens: Opens::PixelPerch, search_opens: Opens::PixelPerch, ..t };
+        let t = TaskbarCfg { start_opens: Opens::Arc, search_opens: Opens::Arc, ..t };
         assert_eq!(ours(&t, ShellUi::Start), Some(What::Start));
         assert_eq!(ours(&t, ShellUi::Search), Some(What::Search));
         assert_eq!(ours(&t, ShellUi::QuickLinks), None, "a right click keeps Windows' menu");
@@ -423,6 +427,7 @@ mod tests {
         let r = start_rect(button, (812.0, 612.0), screen, 1.5, Side::Bottom);
         let m = (layout::MARGIN * 1.5) as i32;
         assert_eq!(button.top - (r.bottom - m), (FROM_DOCK * 1.5) as i32, "the glass, not its window, is this far away");
+        assert_eq!(r.left + r.right, 2560, "in the middle of the screen");
         let s = spot_rect((752.0, 480.0), screen, 1.5);
         assert_eq!(s.left + s.right, 2560);
         assert!(s.top > 200 && s.bottom < 1600);

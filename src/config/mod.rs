@@ -151,13 +151,18 @@ pub struct General {
     /// Themes that don't choose an accent of their own use Windows' accent
     /// colour, and follow it when it changes. Off: the usual cyan.
     pub windows_accent: bool,
+    /// The accent for every theme, over its own: `"#5BA8FF"`. Made lighter
+    /// or darker where it wouldn't read. Not there: each theme's own.
+    pub accent: Option<Rgba>,
+    /// Small characters visit the notch now and then while nothing goes on.
+    pub characters: bool,
     /// Whose Alt+Tab shows (`switcher`).
     pub alt_tab: Opens,
 }
 
 impl Default for General {
     fn default() -> Self {
-        Self { start_with_windows: true, updates: true, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false, alt_tab: Opens::Windows }
+        Self { start_with_windows: true, updates: true, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false, accent: None, characters: true, alt_tab: Opens::Windows }
     }
 }
 
@@ -265,6 +270,12 @@ pub struct Theme {
     pub chosen: bool,
 }
 
+/// What is written to config.toml at the first start.
+pub const FIRST: &str = include_str!("../../res/first.toml");
+/// Arc's blue, and the deeper one that reads on light glass.
+pub const BLUE: Rgba = Rgba(0x5B, 0xA8, 0xFF, 0xFF);
+pub const BLUE_ON_LIGHT: Rgba = Rgba(0x0B, 0x63, 0xC9, 0xFF);
+
 const ACCENT: Rgba = Rgba(0x2B, 0xE4, 0xEA, 0xFF);
 const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
 const WHITE_DIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x99);
@@ -343,10 +354,12 @@ fn wallpaper_theme() -> Theme {
 }
 
 /// In the order Settings shows them.
-fn builtin_themes() -> [(&'static str, Theme); 11] {
+fn builtin_themes() -> [(&'static str, Theme); 13] {
     let solid = |tint| Theme { backdrop: Backdrop::Solid, tint, ..Theme::default() };
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
     [
+        ("arc", Theme { tint: Rgba(0x09, 0x1B, 0x23, 0x80), accent: BLUE, ..Theme::default() }),
+        ("arclight", Theme { tint: Rgba(0xFA, 0xFD, 0xFE, 0x8C), text: INK, subtext: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: BLUE_ON_LIGHT, ..Theme::default() }),
         (WALLPAPER_THEME, wallpaper_theme()),
         ("glass", Theme::default()),
         // Glass in greys only: no colour at all.
@@ -551,7 +564,7 @@ pub enum Opens {
     #[default]
     Windows,
     /// The dock's own.
-    PixelPerch,
+    Arc,
 }
 
 /// How long the dock is (#21).
@@ -592,9 +605,11 @@ impl QuickButton {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum StartLogo {
-    /// In the accent colour, like the rest of PixelPerch.
+    /// In the accent colour, like the rest of Arc.
     #[default]
     Accent,
+    /// White, or dark on light glass.
+    Plain,
     /// Windows' own blue.
     Windows,
 }
@@ -1167,6 +1182,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_first_settings_are_arc_as_it_was_designed() {
+        let c = parse(FIRST).unwrap();
+        assert_eq!((c.theme.as_str(), c.active_theme().accent), ("arc", BLUE));
+        assert!(c.taskbar.enabled && c.taskbar.clock && c.taskbar.recycle_bin && c.taskbar.keeps_room());
+        assert_eq!((c.taskbar.shape, c.taskbar.width, c.taskbar.edge), (BarShape::Island, BarWidth::Maximized, BarEdge::Bottom));
+        assert_eq!((c.taskbar.start_opens, c.taskbar.search_opens, c.general.alt_tab), (Opens::Arc, Opens::Arc, Opens::Arc));
+        assert!(!c.general.updates && !c.general.start_with_windows && !c.clipboard.enabled && !c.notifications.enabled);
+        // Only the tabs that were picked, also after the ones that came later are looked at.
+        assert_eq!(c.panels, ["music", "search", "tools", "calendar", "controls"]);
+    }
+
+    #[test]
     fn the_chosen_opacity_goes_for_every_theme_and_keeps_its_colours() {
         let plain = parse("theme = \"black\"").unwrap();
         assert_eq!((plain.active_theme().opacity(), plain.active_theme().chosen), (100.0, false));
@@ -1447,7 +1474,7 @@ speed = \"quick\"
     fn themes_are_listed_built_in_ones_first() {
         let c = parse("[themes.aqua]\ntint=\"#101010\"").unwrap();
         let names = c.theme_names();
-        assert_eq!((names[0], names[1], *names.last().unwrap()), ("wallpaper", "glass", "aqua"));
+        assert_eq!((names[0], names[1], *names.last().unwrap()), ("arc", "arclight", "aqua"));
         assert_eq!(names.len(), c.themes.len());
         assert_eq!(parse("theme = \"ocean\"").unwrap().active_theme().accent, Rgba(0x66, 0xCC, 0xFF, 0xFF));
     }

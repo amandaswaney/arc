@@ -52,6 +52,13 @@ pub fn named_in(text: &str) -> (BTreeSet<String>, BTreeSet<String>) {
 /// Gives the themes that don't choose an accent Windows' colour, adjusted so
 /// it reads on their background.
 pub fn apply(cfg: &mut Config, text: &str) {
+    // One chosen for everything goes before all others.
+    if let (Some(chosen), false) = (cfg.general.accent, cfg.general.windows_accent) {
+        for theme in cfg.themes.values_mut() {
+            theme.accent = readable_on(chosen, theme.tint);
+        }
+        return;
+    }
     if !cfg.general.windows_accent {
         return;
     }
@@ -60,7 +67,7 @@ pub fn apply(cfg: &mut Config, text: &str) {
     for (name, theme) in cfg.themes.iter_mut() {
         // The wallpaper's accent comes from the picture. A built-in theme that
         // has its own accent isn't the default cyan, so it is left alone too.
-        let chooses = own_accent.contains(name) || name == WALLPAPER_THEME || (!own.contains(name) && theme.accent != ACCENT);
+        let chooses = own_accent.contains(name) || name == WALLPAPER_THEME || (!own.contains(name) && theme.accent != ACCENT && !name.starts_with("arc"));
         if !chooses {
             theme.accent = readable_on(windows, theme.tint);
         }
@@ -182,6 +189,9 @@ mod tests {
         }
         // A theme's own colour wins, in the file or built in.
         assert_eq!(accent("picked"), Rgba(0x11, 0x22, 0x33, 0xFF));
+        for n in ["arc", "arclight"] {
+            assert_eq!(accent(n), readable_on(win, cfg.themes[n].tint), "{n}");
+        }
         for n in ["ocean", "forest", "sunset", "rose", "violet", "mono"] {
             assert_ne!(accent(n), readable_on(win, cfg.themes[n].tint), "{n}");
         }
@@ -202,6 +212,17 @@ mod tests {
         set(Some(Rgba(0xD8, 0x3B, 0x01, 0xFF)));
         let cfg = parse("[general]\nwindows_accent = true\n").unwrap();
         assert_ne!(cfg.themes[WALLPAPER_THEME].accent, readable_on(Rgba(0xD8, 0x3B, 0x01, 0xFF), cfg.themes[WALLPAPER_THEME].tint));
+    }
+
+    #[test]
+    fn a_chosen_accent_goes_over_every_theme_and_always_reads() {
+        for hex in ["#5BA8FF", "#000000", "#FFFFFF", "#0044AA"] {
+            let c = parse(&format!("[general]\naccent = \"{hex}\"\n")).unwrap();
+            for (n, t) in &c.themes {
+                assert!(contrast(t.accent, Rgba(t.tint.0, t.tint.1, t.tint.2, 0xFF)) >= 3.9, "{hex} on {n}: {:?}", t.accent);
+            }
+        }
+        assert_eq!(parse("[general]\naccent = \"#5BA8FF\"\n").unwrap().themes["arc"].accent, super::super::BLUE);
     }
 
     /// Reads this PC's accent: it must be an opaque colour.

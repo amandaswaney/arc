@@ -3,7 +3,7 @@
 //! hidden (the marker file exists), restores it. It holds no windows.
 
 use windows::Win32::Foundation::CloseHandle;
-use windows::Win32::System::Threading::{INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
+use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SHUTTINGDOWN};
 
 use super::explorer;
@@ -42,10 +42,13 @@ pub fn spawn() -> Result<Watchdog, String> {
 /// Watchdog mode: wait for `pid` to end, then restore Windows' taskbar if
 /// it was left hidden.
 pub fn run(pid: u32) {
+    let mut code = None;
     unsafe {
-        match OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+        match OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
             Ok(h) => {
                 WaitForSingleObject(h, INFINITE);
+                let mut c = 0;
+                code = GetExitCodeProcess(h, &mut c).ok().map(|()| c);
                 let _ = CloseHandle(h);
             }
             Err(e) => log::debug(&format!("watchdog: can't watch {pid}: {e}")),
@@ -54,12 +57,15 @@ pub fn run(pid: u32) {
     let marker = explorer::read_marker();
     let shutting_down = unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0;
     if let Some(m) = marker.filter(|_| should_restore(true, shutting_down)) {
-        log::debug("watchdog: PixelPerch stopped with Windows' taskbar hidden; restoring it");
+        log::debug("watchdog: Arc stopped with Windows' taskbar hidden; restoring it");
         explorer::restore(&m, &[]);
+    }
+    if !shutting_down {
+        crate::crash::after(pid, code);
     }
 }
 
-/// Whether to give Windows' taskbar back once PixelPerch has stopped. Not
+/// Whether to give Windows' taskbar back once Arc has stopped. Not
 /// while Windows shuts down or signs out: the next start takes over a taskbar
 /// still hidden, instead of showing it and hiding it again (a blink, #21).
 fn should_restore(hidden: bool, shutting_down: bool) -> bool {

@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(not(test), windows_subsystem = "windows")]
 // Modules are wired up task by task; remove this allow in Task 17.
 #![allow(dead_code)]
 
@@ -9,11 +9,13 @@ mod app;
 mod autostart;
 mod backup;
 mod calendar;
+mod characters;
 mod clipboard;
 mod controls;
 mod notes;
 mod notifications;
 mod config;
+mod crash;
 mod events;
 mod kept;
 mod launch;
@@ -56,8 +58,17 @@ use windows::System::DispatcherQueueController;
 use windows::core::{Result, w};
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    // `arc.exe --crashed <file>` only says that there is a report.
+    if let Some(report) = crash::to_tell(&args) {
+        return crash::say(&report);
+    }
+    crash::watch();
+    if crash::test(&args) {
+        return;
+    }
     if let Err(e) = run() {
-        log::debug(&format!("fatal: {e}"));
+        crash::fatal(&format!("the start failed: {e}"));
         std::process::exit(1);
     }
 }
@@ -78,15 +89,15 @@ pub fn ui_thread() -> Result<DispatcherQueueController> {
 }
 
 fn run() -> Result<()> {
-    // `pixelperch.exe --settings` opens the Settings window.
+    // `arc.exe --settings` opens the Settings window.
     let args: Vec<String> = std::env::args().collect();
-    // `pixelperch.exe --watchdog <pid>` restores Windows' taskbar if that
+    // `arc.exe --watchdog <pid>` restores Windows' taskbar if that
     // process dies while it is hidden. Not a second instance of the app.
     if let Some(pid) = taskbar::watchdog::watchdog_pid(&args) {
         taskbar::watchdog::run(pid);
         return Ok(());
     }
-    // `pixelperch.exe --icons` reads icons for the app that started it.
+    // `arc.exe --icons` reads icons for the app that started it.
     if taskbar::icon_helper::is_helper(&args) {
         taskbar::icon_helper::run();
         return Ok(());
@@ -102,7 +113,7 @@ fn run() -> Result<()> {
     // Before it counts as running: opened by hand meanwhile, that one starts.
     launch::let_screens_settle(args);
     unsafe {
-        let mutex = CreateMutexW(None, true, w!("Local\\PixelPerch.Personal.SingleInstance"))?;
+        let mutex = CreateMutexW(None, true, w!("Local\\Arc.Personal.SingleInstance"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             // Sign-in should not disturb the already-running copy, even if it is paused.
             if launch::opens_settings(args, true)
@@ -113,6 +124,7 @@ fn run() -> Result<()> {
             return Ok(());
         }
 
+        crash::running();
         // Before anything reads the files it brings.
         backup::finish();
 
@@ -127,15 +139,20 @@ fn run() -> Result<()> {
             taskbar::explorer::recover_at_startup();
         }
         store::come_back_after_updates();
+        log::debug("start: threads");
         let _queue = ui_thread()?;
+        log::debug("start: window");
 
         let hwnd = window::overlay::create()?;
         let (tx, rx) = events::EventSender::new(hwnd);
         if let Some(e) = cfg_err {
             log::debug(&e.to_string());
         }
+        log::debug("start: app");
         let app = app::App::new(cfg, cfg_text, tx, rx, mutex)?;
         window::overlay::attach(hwnd, Box::new(app));
+        crash::watch_window(hwnd);
+        log::debug("start: done");
         if launch::opens_settings(args, false) {
             let _ = PostMessageW(Some(hwnd), events::WM_APP_SHOW, WPARAM(1), LPARAM(0));
         }
@@ -145,6 +162,7 @@ fn run() -> Result<()> {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        crash::ended();
         Ok(())
     }
 }

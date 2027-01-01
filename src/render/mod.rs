@@ -4,8 +4,10 @@ pub mod image;
 pub mod island;
 pub mod lost;
 pub mod panes;
+pub mod rim;
 pub mod sheet;
 pub mod shoulder;
+pub mod stage;
 
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::core::w;

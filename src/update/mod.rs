@@ -21,7 +21,7 @@ use crate::window::tray::TrayCommand;
 use offer::{Found, Offer};
 
 pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
-/// The videos about PixelPerch.
+/// The videos about Arc.
 pub const CHANNEL: &str = "https://www.youtube.com/@Rover_Op";
 /// Where people talk about it and help each other. The invite never expires.
 pub const DISCORD: &str = "https://discord.gg/wv94T8DtTW";
@@ -34,8 +34,10 @@ const FEED: &str = match option_env!("PIXELPERCH_FEED") {
     None => "https://github.com/Rover1218/PixelPerch/releases/latest/download/",
 };
 /// Each kind of PC fetches its own; x64's names are the ones there always were.
-const SETUP: &str = if cfg!(target_arch = "aarch64") { "PixelPerch-Setup-arm64.exe" } else { "PixelPerch-Setup.exe" };
+const SETUP: &str = if cfg!(target_arch = "aarch64") { "Arc-Setup-arm64.exe" } else { "Arc-Setup.exe" };
 const OFFER: &str = if cfg!(target_arch = "aarch64") { "update-arm64.json" } else { "update.json" };
+/// Arc has no feed of its own.
+const UPDATES: bool = false;
 const EVERY: Duration = Duration::from_secs(60 * 60);
 /// After signing in, the network takes a moment.
 const FIRST: Duration = Duration::from_secs(20);
@@ -66,7 +68,8 @@ fn folder() -> PathBuf {
 pub fn sync(by_itself: bool, tx: &EventSender) {
     // The Store's copy needs it too, to start again after a restore.
     TO_APP.set(Some(tx.clone()));
-    if STORE {
+    // The feed is the original project's: its update would replace Arc.
+    if STORE || !UPDATES {
         return;
     }
     THREAD.with_borrow_mut(|t| {
@@ -88,6 +91,9 @@ pub fn status() -> Status {
 
 /// The user wants to know now.
 pub fn check_now() {
+    if !UPDATES {
+        return;
+    }
     if STORE {
         return crate::controls::system::open("ms-windows-store://downloadsandupdates");
     }
@@ -244,6 +250,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Arc has no Store copy and no updates"]
     fn a_fetched_update_stays_without_a_network() {
         let o = offer();
         assert_eq!(after(None, &None), Status::Trouble);
@@ -259,6 +266,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Arc has no Store copy and no updates"]
     fn an_update_is_news_once() {
         let o = offer();
         assert!(!note(Status::Latest));
