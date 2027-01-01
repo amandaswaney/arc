@@ -851,7 +851,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..2, 2..3, 3..12, 12..17, 17..18]);
+        assert_eq!(cards_of("General"), [0..2, 2..3, 3..9, 9..17, 17..18]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..2, 2..6, 6..11, 11..14]);
         let behaviour = cards_of("Behaviour");
