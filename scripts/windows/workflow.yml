@@ -1,0 +1,16 @@
+name: windows
+on: { push: { branches: [windows-check] } }
+permissions: { contents: write }
+jobs:
+  look:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./scripts/look.ps1
+      - shell: bash
+        if: always()
+        run: |
+          cd look && git init -q -b windows-shots && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-shots
