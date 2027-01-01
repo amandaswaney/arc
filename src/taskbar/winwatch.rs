@@ -563,7 +563,7 @@ pub fn is_administrators(h: isize) -> bool {
 
 /// Whether Windows keeps our messages from window `h`: tried with one of a
 /// name of our own, which means nothing to anybody.
-fn refuses_messages(h: isize) -> bool {
+pub fn refuses_messages(h: isize) -> bool {
     use windows::Win32::Foundation::ERROR_ACCESS_DENIED;
     static ASK: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     let msg = *ASK.get_or_init(|| unsafe { RegisterWindowMessageW(w!("ArcMayI")) });

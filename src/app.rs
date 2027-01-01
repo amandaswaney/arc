@@ -114,6 +114,8 @@ const TIMER_VISIT: usize = 21;
 const TIMER_VISIT_ENDS: usize = 22;
 const TIMER_WORD_ENDS: usize = 23;
 const TIMER_SCREENS: usize = 24;
+const TIMER_CLOSED: usize = 25;
+const CLOSED_MS: u32 = 700;
 /// config.toml couldn't be read: another look soon, as Windows says nothing
 /// when it can be.
 const TIMER_CONFIG: usize = 20;
@@ -281,6 +283,8 @@ pub struct App {
     visitor: Option<usize>,
     /// The word the last one brought, while it shows.
     word: Option<crate::words::Word>,
+    /// The app that was just closed, until the notch says so.
+    closed: Option<PopupKind>,
     /// Where the windows were with each set of screens.
     memory: crate::remember::Memory,
     last_visitor: Option<usize>,
@@ -769,6 +773,7 @@ impl App {
             taskbar_created,
             visitor: None,
             word: None,
+            closed: None,
             memory: crate::remember::Memory::default(),
             last_visitor: None,
             visits: 0,
@@ -793,7 +798,7 @@ impl App {
             log::debug(&format!("clipboard listener failed: {e}"));
         }
         app.apply_autostart();
-        app.await_visit(crate::characters::FIRST_MS);
+        app.await_visit(crate::characters::until_the_hour());
         app.look_at_wallpaper(false);
         if app.config_text.is_none() {
             app.tx.send(AppEvent::ConfigChanged);
@@ -2082,7 +2087,13 @@ impl App {
                 self.push_popup(PopupKind::Volume { level, muted });
             }
             AppEvent::GlassChanged => self.set_island_theme(),
-            AppEvent::AppClosed { name, open } if self.cfg.current.general.undo_close => self.push_popup(PopupKind::Closed { name, open }),
+            AppEvent::AppClosed { name, open } if self.cfg.current.general.undo_close => {
+                // The notch may just be growing back from its thin line.
+                self.closed = Some(PopupKind::Closed { name, open });
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_CLOSED, CLOSED_MS, None);
+                }
+            }
             AppEvent::AppClosed { .. } => {}
             AppEvent::MicMuted(m) if self.cfg.current.popups.mic => self.push_popup(PopupKind::Mic(m)),
             AppEvent::CapsLock(on) if self.cfg.current.popups.caps_lock => self.push_popup(PopupKind::Caps(on)),
@@ -2241,7 +2252,7 @@ impl App {
             self.active = active_id.and_then(|id| self.panels.iter().position(|p| p.id() == id)).unwrap_or(0);
         }
         if self.visits_on != (self.cfg.current.general.characters && !crate::crash::careful()) {
-            self.await_visit(crate::characters::FIRST_MS);
+            self.await_visit(crate::characters::until_the_hour());
         }
         self.update_foreground_watch();
         self.tell_tabs();
@@ -2807,8 +2818,12 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_VISIT => {
-                self.visit(false);
-                self.await_visit(crate::characters::EVERY_MS);
+                let now = chrono::Local::now();
+                let minute = chrono::Timelike::minute(&now);
+                if crate::characters::is_time(minute) {
+                    self.visit(false);
+                }
+                self.await_visit(crate::characters::wait_ms(minute, chrono::Timelike::second(&now), self.visitor.is_some()));
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_WORD_ENDS => {
@@ -2817,6 +2832,15 @@ impl App {
                 }
                 if self.word.take().is_some() && self.size == SizeClass::Idle {
                     self.redraw();
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_CLOSED => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_CLOSED);
+                }
+                if let Some(k) = self.closed.take() {
+                    self.push_popup(k);
                 }
                 Some(LRESULT(0))
             }

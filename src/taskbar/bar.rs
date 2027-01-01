@@ -325,6 +325,8 @@ pub struct Bar {
     icons: f32,
     /// The app icons' own size (DIP), if they have one (`TaskbarCfg::app_icon`).
     own_icon: Option<f32>,
+    /// A window is behind it.
+    pub over: bool,
     /// Icons grow under the pointer.
     zoom: bool,
     gap: f32,
@@ -478,6 +480,7 @@ impl Bar {
             thick,
             icons: icon_scale(cfg.icon_scale(), thick),
             own_icon: cfg.own_icon(),
+            over: false,
             zoom: cfg.zoom,
             gap,
             hang,

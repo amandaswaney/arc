@@ -19,6 +19,9 @@ use crate::config::Rgba;
 pub enum Layer {
     /// Icons: as clear as the theme has it.
     Dock,
+    /// The dock with a window or a bright picture behind it: its white words
+    /// have to stand out there.
+    DockOver,
     /// The closed notch: one short line of words.
     Notch,
     /// Menus, the open notch, Start: words to read.
@@ -32,6 +35,8 @@ impl Layer {
         match (self, blur) {
             (Layer::Dock, true) => 0,
             (Layer::Dock, false) => 0x40,
+            (Layer::DockOver, true) => 0x90,
+            (Layer::DockOver, false) => 0xA0,
             (Layer::Notch, true) => 0x4D,
             (Layer::Notch, false) => 0x80,
             (Layer::Panel, true) => 0x72,
@@ -66,11 +71,25 @@ pub fn blur_behind() -> bool {
     blur_behind_on(transparency_enabled() && effects_drawn(), crate::winver::build())
 }
 
+/// Set once the glass was seen to be black though Windows said it blurs.
+static BLACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Says that asking for the blur gave a black rectangle.
+pub fn blur_is_black() {
+    BLACK.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether glass that shows `glass` (mean brightness, 0 to 255) has lost what
+/// is behind it, with `beside` right next to it. Its tint alone is never so dark.
+pub fn lost_its_blur(glass: f32, beside: f32) -> bool {
+    beside > 48.0 && glass < beside * 0.3
+}
+
 /// Whether Windows draws its effects just now: not on energy saver, nor on a
 /// PC without the graphics for it. Asking for the blur then gives a solid,
 /// nearly black rectangle, whatever the tint over it.
 fn effects_drawn() -> bool {
-    if crate::launch::on_energy_saver() {
+    if BLACK.load(std::sync::atomic::Ordering::Relaxed) || crate::launch::on_energy_saver() {
         return false;
     }
     let asked = windows::UI::ViewManagement::UISettings::new().and_then(|s| s.AdvancedEffectsEnabled());
@@ -121,6 +140,13 @@ mod tests {
         // White music (no picture) gives a light grey, never pure white.
         let w = music_tint(base, Rgba(0xFF, 0xFF, 0xFF, 0xFF));
         assert!(w.0 < 0xA0 && w.0 == w.1 && w.1 == w.2, "{w:?}");
+    }
+
+    #[test]
+    fn black_glass_over_a_bright_picture_has_lost_its_blur() {
+        assert!(lost_its_blur(6.0, 120.0) && lost_its_blur(10.0, 60.0));
+        assert!(!lost_its_blur(90.0, 120.0), "a light tint over a blur");
+        assert!(!lost_its_blur(4.0, 8.0), "over a dark picture nobody can tell");
     }
 
     #[test]

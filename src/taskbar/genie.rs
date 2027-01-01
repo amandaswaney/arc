@@ -20,8 +20,8 @@ use windows::Foundation::TimeSpan;
 use windows::Foundation::Numerics::{Matrix3x2, Vector2};
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionPropertySet, CompositionStretch, Compositor, ContainerVisual};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_TRANSITIONS_FORCEDISABLED, DwmGetWindowAttribute, DwmSetWindowAttribute};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_BUTTON_BOUNDS, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_TRANSITIONS_FORCEDISABLED, DwmGetWindowAttribute, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, ReleaseDC, SRCCOPY, SelectObject,
 };
@@ -30,7 +30,7 @@ use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, EVENT_SYSTEM_CAPTURESTART, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor, GetCursorPos, HTMINBUTTON, HWND_TOPMOST, IsWindowVisible,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, EVENT_SYSTEM_CAPTURESTART, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor, GetCursorPos, GetWindowRect, HTMINBUTTON, HWND_TOPMOST, IsWindowVisible,
     KillTimer, PostMessageW, RegisterClassExW, SMTO_ABORTIFHUNG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SendMessageTimeoutW, SetTimer, SetWindowPos, WINEVENT_OUTOFCONTEXT,
     WINEVENT_SKIPOWNPROCESS, WM_NCHITTEST, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
@@ -86,7 +86,7 @@ fn slide(t: f32) -> f32 {
 }
 
 /// A window's picture: premultiplied BGRA, and where it was.
-struct Picture {
+pub(super) struct Picture {
     w: u32,
     h: u32,
     px: Vec<u8>,
@@ -94,6 +94,12 @@ struct Picture {
 }
 
 impl Picture {
+    /// How bright it is, 0 to 255.
+    pub(super) fn brightness(&self) -> f32 {
+        let sum: u64 = self.px.chunks_exact(4).map(|p| u64::from(p[0]) + u64::from(p[1]) + u64::from(p[2])).sum();
+        sum as f32 / (self.px.len().max(1) as f32 * 0.75)
+    }
+
     /// Half as wide and high: enough for the way back, a quarter of the memory.
     fn halved(&self) -> Picture {
         let (w, h) = ((self.w / 2).max(1), (self.h / 2).max(1));
@@ -114,9 +120,9 @@ impl Picture {
 }
 
 /// Copies `r` of the screen. 20 to 80 ms: on a thread.
-fn copy_screen(r: RectI) -> Option<Picture> {
+pub(super) fn copy_screen(r: RectI) -> Option<Picture> {
     let (w, h) = (r.width(), r.height());
-    if w < 8 || h < 8 {
+    if w < 1 || h < 1 {
         return None;
     }
     unsafe {
@@ -395,18 +401,33 @@ impl Drop for Genie {
     }
 }
 
-/// Whether the pointer is on `h`'s minimise button, as the window says itself.
+/// Whether the pointer is on `h`'s minimise button: as the window says itself,
+/// or else by where Windows draws its three buttons, the first being that one.
 fn on_minimise_button(h: isize) -> bool {
+    let w = HWND(h as *mut _);
     let mut p = POINT::default();
-    let mut hit = 0usize;
-    unsafe {
-        if GetCursorPos(&mut p).is_err() {
-            return false;
-        }
-        let at = LPARAM(((p.y as u16 as isize) << 16) | p.x as u16 as isize);
-        let asked = SendMessageTimeoutW(HWND(h as *mut _), WM_NCHITTEST, WPARAM(0), at, SMTO_ABORTIFHUNG, 40, Some(&mut hit));
-        asked.0 != 0 && hit as u32 == HTMINBUTTON
+    if unsafe { GetCursorPos(&mut p) }.is_err() {
+        return false;
     }
+    let mut hit = 0usize;
+    let at = LPARAM(((p.y as u16 as isize) << 16) | p.x as u16 as isize);
+    let asked = unsafe { SendMessageTimeoutW(w, WM_NCHITTEST, WPARAM(0), at, SMTO_ABORTIFHUNG, 40, Some(&mut hit)) };
+    if asked.0 != 0 && hit as u32 == HTMINBUTTON {
+        return true;
+    }
+    let (mut b, mut r) = (RECT::default(), RECT::default());
+    let known = unsafe {
+        DwmGetWindowAttribute(w, DWMWA_CAPTION_BUTTON_BOUNDS, (&raw mut b).cast(), size_of_val(&b) as u32).is_ok() && GetWindowRect(w, &mut r).is_ok()
+    };
+    let (x, y) = (p.x - r.left, p.y - r.top);
+    let on = known && first_of_three(b.left, b.right, x) && y >= b.top && y < b.bottom;
+    log::debug(&format!("genie: pressed, the window says {hit}, its buttons {}..{} x {x} y {y}: {on}", b.left, b.right));
+    on
+}
+
+/// Whether `x` is on the first of three equal buttons from `left` to `right`.
+fn first_of_three(left: i32, right: i32, x: i32) -> bool {
+    right - left > 60 && x >= left && x < left + (right - left) / 3
 }
 
 impl Host {
@@ -425,7 +446,7 @@ impl Host {
     /// Takes the picture of `h` for its way into dock `bar`. False when it
     /// can't have one: then it goes as Windows shows it.
     fn take_shot(&mut self, h: isize, bar: usize, why: Why) -> bool {
-        if !self.genie_on(bar) || self.genie.flight.is_some() || winwatch::is_minimised(h) || winwatch::is_administrators(h) {
+        if !self.genie_on(bar) || self.genie.flight.is_some() || winwatch::is_minimised(h) || winwatch::refuses_messages(h) {
             return false;
         }
         let Some(r) = shown_at(h).map(|r| meet(r, self.bars[bar].monitor.rect)).filter(|r| r.width() > 60 && r.height() > 60) else { return false };
@@ -489,7 +510,8 @@ impl Host {
             SHOT => self.genie_has_shot(),
             PRESSED if self.tasks.window(h).is_some() && on_minimise_button(h) => {
                 if let Some(bar) = self.bar_of_window(h) {
-                    self.take_shot(h, bar, Why::Button);
+                    let taken = self.take_shot(h, bar, Why::Button);
+                    log::debug(&format!("genie: a minimise button is pressed, picture {taken}"));
                 }
             }
             GOES => {
@@ -523,6 +545,7 @@ impl Host {
         let p = p.filter(|_| !winwatch::is_minimised(h));
         let strips = p.as_ref().and_then(|p| self.strips(p, h, bar, false));
         let (Some(p), Some(s)) = (p, strips) else {
+            log::debug("genie: no picture in time");
             if why == Why::Dock {
                 winwatch::minimize(h);
             }
@@ -613,6 +636,12 @@ mod tests {
             assert!(bend(b) >= bend(a) && slide(b) >= slide(a));
         }
         assert!(bend(0.3) > slide(0.3), "it bends first, then slides");
+    }
+
+    #[test]
+    fn the_minimise_button_is_the_first_of_three() {
+        assert!(first_of_three(552, 690, 560) && first_of_three(552, 690, 597));
+        assert!(!first_of_three(552, 690, 600) && !first_of_three(552, 690, 500) && !first_of_three(0, 0, 0));
     }
 
     #[test]

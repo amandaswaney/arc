@@ -5,9 +5,31 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-/// Between two visits, and before the first (ms).
-pub const EVERY_MS: u32 = 10 * 60_000;
-pub const FIRST_MS: u32 = 90_000;
+/// Somebody comes on the hour. Is something else in the notch then, they try
+/// again each minute for so long (minutes).
+const LATE: u32 = 10;
+
+/// Whether this is a minute to come in. A PC that slept may ask at any time.
+pub fn is_time(minute: u32) -> bool {
+    minute < LATE
+}
+
+/// How long until somebody comes, or tries to again (ms); `came`: just now.
+pub fn wait_ms(minute: u32, second: u32, came: bool) -> u32 {
+    if !came && minute < LATE - 1 {
+        return 60_000;
+    }
+    // A moment after the hour: timers may be a little early.
+    ((60 - minute.min(59)) * 60 - second.min(59)) * 1000 + 400
+}
+
+/// From now to the next full hour (ms).
+pub fn until_the_hour() -> u32 {
+    use chrono::Timelike;
+    let now = chrono::Local::now();
+    wait_ms(now.minute(), now.second(), true)
+}
+
 /// The last moment stays so long before the clock comes back (ms).
 pub const LINGER_MS: u32 = 1400;
 /// The size scenes are drawn for (units).
@@ -109,6 +131,15 @@ pub fn next(all: &[Scene], month: u32, last: Option<usize>, turn: usize) -> Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn they_come_on_the_hour_and_try_again_for_ten_minutes() {
+        assert_eq!(wait_ms(59, 30, true), 30_400);
+        assert_eq!(wait_ms(0, 0, true), 3_600_400, "once an hour");
+        assert_eq!(wait_ms(3, 20, false), 60_000, "music played: a minute later");
+        assert_eq!(wait_ms(9, 0, false), 51 * 60_000 + 400, "too late for this hour");
+        assert!(is_time(0) && is_time(9) && !is_time(10) && !is_time(59));
+    }
 
     fn walk(n: &Node, f: &mut impl FnMut(&Node)) {
         f(n);

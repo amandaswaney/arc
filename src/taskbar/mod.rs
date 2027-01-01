@@ -104,6 +104,11 @@ const TIMER_EXPLORER: usize = 5;
 const TIMER_LENS: usize = 7;
 /// A second look at the windows; see `look_again`.
 const TIMER_LOOK: usize = 8;
+/// The glass is looked at once it has settled (see `look_at_glass`).
+const TIMER_GLASS: usize = 22;
+const GLASS_MS: u32 = 1500;
+/// Brighter than this (0 to 255), white words need denser glass.
+const BRIGHT: f32 = 165.0;
 /// A work area change the guard held back, tried again (issue #9).
 const TIMER_SPACE: usize = 9;
 /// Looks for tray icons of an ended app (peekbar has 6 and 10).
@@ -290,6 +295,10 @@ fn is_explorer_news(msg: u32, wp: WPARAM) -> bool {
 struct Host {
     mode: Mode,
     genie: genie::Genie,
+    /// The window that lost its button last, when, and what opens it again.
+    leaving: Option<(isize, u64, (String, String))>,
+    /// The picture behind the dock is bright.
+    bright: bool,
     /// When each window that came since the start was first seen (ms).
     born: HashMap<isize, u64>,
     /// Whether the glass was last drawn with a blur behind it.
@@ -703,6 +712,8 @@ impl Host {
             mode,
             born: HashMap::new(),
             genie: genie::Genie::default(),
+            bright: false,
+            leaving: None,
             blur: crate::render::blur_behind(),
             side: geometry::resolve_side(cfg.taskbar.edge, windows_side),
             windows_side,
@@ -794,6 +805,11 @@ impl Host {
         // A preview shows the real icons too: everything still reaches
         // Windows' own bar.
         h.start_tray();
+        if let Some(b) = h.bars.first() {
+            unsafe {
+                SetTimer(Some(b.hwnd), TIMER_GLASS, GLASS_MS, None);
+            }
+        }
         NOTES.with_borrow(|n| h.badges.update(n));
         h.redraw_all();
         h.refresh_hiding();
@@ -1452,27 +1468,73 @@ impl Host {
         }
     }
 
-    /// Window `w` is gone. Was it the last of an app that was in use, the
-    /// notch offers to open it again.
-    fn offer_again(&mut self, w: isize) {
+    /// The name of the app whose only window is `w`, and what opens it again:
+    /// for an app that was in use, and can be opened.
+    fn way_back(&mut self, w: isize) -> Option<(String, String)> {
         let now = buttons::now_ms();
         let since = self.born.remove(&w);
-        let Some(g) = self.tasks.group_of(w).map(|g| self.tasks.groups()[g].clone()) else { return };
-        let lasted = since.is_none_or(|t| now.saturating_sub(t) >= LASTED_MS);
-        if g.windows != [w] || !lasted {
-            return;
+        let g = self.tasks.group_of(w).map(|g| self.tasks.groups()[g].clone())?;
+        if g.windows != [w] || since.is_some_and(|t| now.saturating_sub(t) < LASTED_MS) {
+            return None;
         }
-        let Some(t) = self.tasks.window(w).cloned() else { return };
+        let t = self.tasks.window(w)?.clone();
         let exe = t.exe.to_lowercase();
         // Apps from the Store open by their id, the others by their program.
         let store = exe.is_empty() || exe.contains("\\windowsapps\\") || exe.ends_with("applicationframehost.exe");
-        let open = match t.aumid.filter(|a| store && crate::taskbar::pins::valid_app_id(a)) {
-            Some(id) => format!("shell:AppsFolder\\{id}"),
-            None if !store && !std::env::current_exe().is_ok_and(|p| p.as_os_str().eq_ignore_ascii_case(&t.exe)) => t.exe,
-            None => return,
+        let open = if store {
+            format!("shell:AppsFolder\\{}", t.aumid.filter(|a| pins::valid_app_id(a))?)
+        } else if std::env::current_exe().is_ok_and(|p| p.as_os_str().eq_ignore_ascii_case(&t.exe)) {
+            return None;
+        } else {
+            t.exe
         };
-        let name = self.group_name(&g);
-        let _ = self.tx.send(AppEvent::AppClosed { name, open });
+        // A window's title may be a document's name.
+        let name = (!store).then(|| crate::taskmgr::sys::file_description(&open)).flatten();
+        Some((name.unwrap_or_else(|| self.group_name(&g)), open))
+    }
+
+    /// Window `w` is gone: the notch offers to open its app again. Often it
+    /// was hidden a moment before, and has no button any more (`leaving`).
+    fn offer_again(&mut self, w: isize) {
+        let now = buttons::now_ms();
+        let left = self.leaving.take().filter(|(h, at, _)| *h == w && now.saturating_sub(*at) < 3_000).map(|(_, _, back)| back);
+        if let Some((name, open)) = self.way_back(w).or(left) {
+            self.tx.send(AppEvent::AppClosed { name, open });
+        }
+    }
+
+    /// Some PCs say they blur and draw black instead. Nothing tells, so the
+    /// dock looks at itself, once: a thin line of its glass and the same just
+    /// above it. Black, it does without the blur from then on.
+    fn look_at_glass(&mut self, hwnd: HWND) {
+        unsafe {
+            let _ = KillTimer(Some(hwnd), TIMER_GLASS);
+        }
+        if self.theme.backdrop != crate::config::Backdrop::Glass {
+            return;
+        }
+        let Some(b) = self.bars.iter().find(|b| b.hiding.place() == Place::Out && !b.side.is_vertical()) else { return };
+        let Some(d) = b.dock() else { return };
+        let px = |v: f32| (v * b.monitor.scale).round() as i32;
+        let (from, to) = (d.left + px(30.0), d.right - px(30.0));
+        // Above the icons, below the bright edge.
+        let (inside, outside) = if b.side == Side::Top { (d.bottom - px(6.0), d.bottom + px(5.0)) } else { (d.top + px(4.0), d.top - px(7.0)) };
+        let line = |top: i32| genie::copy_screen(RectI { left: from, right: to, top, bottom: top + 2 }).map(|p| p.brightness());
+        let (Some(glass), Some(beside)) = (line(inside), line(outside)) else { return };
+        if !b.over {
+            self.bright = beside > BRIGHT;
+        }
+        let lost = self.blur && crate::render::lost_its_blur(glass, beside);
+        log::debug(&format!("taskbar: glass {glass:.0}, beside it {beside:.0}{}", if lost { ": black, so no blur" } else { "" }));
+        if lost {
+            crate::render::blur_is_black();
+            self.blur = false;
+            self.set_theme(&self.theme.clone());
+            self.tx.send(AppEvent::GlassChanged);
+        }
+        for i in 0..self.bars.len() {
+            self.set_dock_layer(i, self.bars[i].over);
+        }
     }
 
     /// Reads the window `e` tells of when it has no button yet.
@@ -1487,6 +1549,13 @@ impl Host {
         let task = winwatch::task(HWND(w as *mut _));
         if task.is_some() {
             self.born.entry(w).or_insert_with(buttons::now_ms);
+        } else if let Some(back) = self.way_back(w) {
+            // Hidden, or gone for good: Windows says so next, or doesn't.
+            self.leaving = Some((w, buttons::now_ms(), back));
+            if !unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(HWND(w as *mut _))) }.as_bool() {
+                self.offer_again(w);
+                self.genie_forgets(w);
+            }
         }
         self.update_tasks(|t| match task {
             Some(tw) => t.upsert(tw),
@@ -1577,6 +1646,7 @@ impl Host {
             WM_APP_LAUNCHER => self.on_launcher_key(launcher_of(wp)),
             WM_APP_PINS => self.on_windows_pins(),
             WM_APP_NET => self.on_net_changed(),
+            WM_TIMER if wp.0 == TIMER_GLASS => self.look_at_glass(hwnd),
             WM_APP_GENIE => self.on_genie(wp.0, lp.0),
             WM_TIMER if wp.0 == genie::TIMER_GENIE => self.on_genie_timer(hwnd),
             WM_APP_BIN => self.on_bin_news(),

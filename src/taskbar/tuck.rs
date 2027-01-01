@@ -141,6 +141,11 @@ fn see(hwnd: HWND) -> Option<(String, Seen)> {
     }
 }
 
+/// Whether two places on screen share any of it.
+fn meets(a: RectI, b: RectI) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
 impl Host {
     /// The windows changed: docks go or come back as `hide` says.
     pub(super) fn refresh_hiding(&mut self) {
@@ -163,6 +168,8 @@ impl Host {
                 .set_cover(cover, busy)
                 .set_panel(panel_here(&screen.id), busy)
                 .set_alert(alert, busy);
+            let over = here.iter().take_while(|s| !monitors::is_desktop(&s.class)).any(|s| meets(s.rect, dock));
+            self.set_dock_layer(i, over);
             self.apply_hiding(i, next);
             let full = wants_full(self.cfg.width, here.iter().any(|s| s.maximised));
             if self.bars[i].full != full {
@@ -178,6 +185,18 @@ impl Host {
         if reshaped {
             self.raise_later();
             self.keep_space();
+        }
+    }
+
+    /// Denser glass over a window or a bright picture, clear anywhere else.
+    pub(super) fn set_dock_layer(&mut self, i: usize, over: bool) {
+        use crate::render::Layer;
+        let b = &mut self.bars[i];
+        b.over = over;
+        if b.visual.set_layer(if over || self.bright { Layer::DockOver } else { Layer::Dock })
+            && let Err(e) = b.visual.set_theme(&self.theme)
+        {
+            crate::log::debug(&format!("taskbar theme failed: {e}"));
         }
     }
 

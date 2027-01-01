@@ -8,7 +8,7 @@ What changed in each version of PixelPerch, newest first: the notes of each rele
 - **The dock** is one floating piece with the clock, battery and network in it. Under a maximized window it slides away, and comes back at the bottom edge
 - **Magnifying**: icons grow and push each other apart, as in Muelle
 - **Genie**: minimized windows flow into their icon and back out
-- **Characters** stay in the notch as it is, beside the clock, and leave a French word. Point at it for its meaning. The list is data/words.txt
+- **Characters** come every hour on the hour, stay in the notch as it is, beside the clock, and leave a French word. Point at it for its meaning. The list is data/words.txt
 - **Undo close**: the notch offers to open an app again that was just closed
 - **Window memory**: a screen that is plugged in again gets its windows back
 

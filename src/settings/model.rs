@@ -258,7 +258,7 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(
                     k!("Characters"),
-                    k!("Now and then somebody visits the notch; never on energy saver, in games or while music plays"),
+                    k!("Somebody visits the notch every hour, on the hour; never on energy saver, in games or while music plays"),
                     toggle("general", "characters", |c| c.general.characters),
                 ),
                 row(k!("French words"), k!("Each visitor leaves one in the notch; point at it for its meaning"), toggle("general", "words", |c| c.general.words)),

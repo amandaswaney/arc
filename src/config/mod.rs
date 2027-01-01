@@ -388,7 +388,7 @@ fn builtin_themes() -> [(&'static str, Theme); 13] {
     let solid = |tint| Theme { backdrop: Backdrop::Solid, tint, ..Theme::default() };
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
     [
-        ("arc", Theme { tint: Rgba(0x12, 0x18, 0x22, 0x2E), accent: BLUE, ..Theme::default() }),
+        ("arc", Theme { tint: Rgba(0x12, 0x18, 0x22, 0x2E), subtext: Rgba(0xFF, 0xFF, 0xFF, 0xC4), accent: BLUE, ..Theme::default() }),
         ("arclight", Theme { tint: Rgba(0xFA, 0xFD, 0xFE, 0x46), text: INK, subtext: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: BLUE_ON_LIGHT, ..Theme::default() }),
         (WALLPAPER_THEME, wallpaper_theme()),
         ("glass", Theme::default()),
