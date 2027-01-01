@@ -1,0 +1,22 @@
+screen 1024x768 os 10.0.26100.0
+ArcOverlay 232,0,792,260
+ArcBar 150,659,874,756
+Notepad 104,104,872,659
+
+
+  Id  CPU MB
+  --  --- --
+3088 0.02 12
+6536 0.95 89
+
+
+
+Name                   Length
+----                   ------
+config.before-0.2.toml    922
+config.toml              1524
+taskbar-hidden.txt         15
+arc.log                  1231
+running.txt                 4
+
+

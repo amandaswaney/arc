@@ -1,0 +1,27 @@
+01-01 18:58:31.912 --- Arc 0.2.0 (eb462e6, 2027-01-01) started
+01-01 18:58:31.912 start: threads
+01-01 18:58:31.915 start: window
+01-01 18:58:31.917 start: app
+01-01 18:58:31.917 start: graphics
+01-01 18:58:31.927 start: glass, blur true
+01-01 18:58:31.940 start: dock
+01-01 18:58:32.730 taskbar: pins 0 -> 2, Windows has 2, seen 0
+01-01 18:58:32.736 taskbar: pins took 47 ms
+01-01 18:58:32.737 taskbar: watching Windows' pins
+01-01 18:58:32.737 taskbar: watching windows, 3 buttons
+01-01 18:58:33.064 start: notch
+01-01 18:58:33.427 start: done
+01-01 18:58:34.280 taskbar: glass 22, beside it 88: black, so no blur
+01-01 18:58:35.744 tray: 1 icon(s) taken from Windows' taskbar
+01-01 18:58:35.744 tray: asking about 1 icon(s) that can't be clicked
+01-01 18:58:40.713 taskbar: 3 buttons
+01-01 18:58:40.746 tray: asking about 1 icon(s) that can't be clicked
+01-01 18:58:45.222 taskbar: 4 buttons
+01-01 18:58:45.272 taskbar: 4 buttons
+01-01 18:58:54.192 taskbar: 3 buttons
+01-01 18:58:55.748 tray: asking about 1 icon(s) that can't be clicked
+01-01 18:58:56.457 taskbar: 4 buttons
+01-01 18:58:56.488 taskbar: 4 buttons
+01-01 18:58:59.963 taskbar: 4 buttons
+01-01 18:59:00.982 taskbar: 5 buttons
+01-01 18:59:00.986 taskbar: 5 buttons

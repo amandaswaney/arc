@@ -1,0 +1,59 @@
+# Arc's settings. The Settings window changes single lines here; comments stay.
+theme = "arc"
+panels = ["music", "search", "tools", "calendar", "controls"]
+panels_version = 2
+
+[general]
+updates = false
+start_with_windows = false
+accent = "#5BA8FF"
+characters = true
+alt_tab = "arc"
+look = 2
+
+[island]
+shape = "hanging"
+idle = "clock"
+dodge = "slim"
+hide_in_fullscreen = true
+expanded_w = 560.0
+
+[clipboard]
+enabled = false
+
+[notifications]
+enabled = false
+
+[popups]
+notifications = false
+
+[taskbar]
+enabled = true
+shape = "island"
+edge = "bottom"
+width = "fit"
+autohide = true
+under = false
+monitors = "all"
+apps = "all"
+tray = "primary"
+height = 58.0
+gap = 12.0
+icons = 120.0
+zoom = true
+badges = true
+start_logo = "accent"
+start_opens = "arc"
+search_opens = "arc"
+win_keys = true
+clock = true
+recycle_bin = true
+network = true
+sound = true
+quick = "always"
+mic = false
+hide = "maximized"
+app_icon = 48.0
+search = false
+pinned = ["C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\File Explorer.lnk", "C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Microsoft Edge.lnk"]
+windows_pins = ["C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\File Explorer.lnk", "C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Microsoft Edge.lnk"]

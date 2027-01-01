@@ -1,0 +1,53 @@
+# Arc's settings. The Settings window changes single lines here; comments stay.
+theme = "arc"
+panels = ["music", "search", "tools", "calendar", "controls"]
+panels_version = 2
+
+[general]
+updates = false
+start_with_windows = false
+accent = "#5BA8FF"
+characters = true
+alt_tab = "arc"
+
+[island]
+shape = "hanging"
+idle = "clock"
+dodge = "slim"
+hide_in_fullscreen = true
+expanded_w = 560.0
+
+[clipboard]
+enabled = false
+
+[notifications]
+enabled = false
+
+[popups]
+notifications = false
+
+[taskbar]
+enabled = true
+shape = "island"
+edge = "bottom"
+width = "maximized"
+autohide = false
+under = false
+monitors = "all"
+apps = "all"
+tray = "primary"
+height = 60.0
+gap = 12.0
+icons = 150.0
+zoom = true
+badges = true
+start_logo = "accent"
+start_opens = "arc"
+search_opens = "arc"
+win_keys = true
+clock = true
+recycle_bin = true
+network = true
+sound = true
+quick = "always"
+mic = false
