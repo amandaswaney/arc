@@ -368,8 +368,8 @@ pub fn watch_window(hwnd: HWND) {
     let _ = std::thread::Builder::new().name("crash-watch".into()).stack_size(128 * 1024).spawn(ask);
 }
 
-/// `arc.exe --crash-test panic|fault|thread|silent|hang`: to see that reports
-/// are written. `hang` needs the app's window and is done by hand.
+/// `arc.exe --crash-test panic|fault|thread|silent|fatal`: to see that reports
+/// are written.
 pub fn test(args: &[String]) -> bool {
     let Some(i) = args.iter().position(|a| a == "--crash-test") else { return false };
     running();
@@ -379,7 +379,13 @@ pub fn test(args: &[String]) -> bool {
         Some("thread") => {
             let _ = std::thread::Builder::new().name("worker".into()).spawn(|| panic!("a crash test on another thread")).map(|t| t.join());
         }
-        Some("silent") => std::process::exit(0xC000_0409u32 as i32),
+        // As if Windows had ended it on the spot: only the watchdog can tell.
+        Some("silent") => {
+            let dog = crate::taskbar::watchdog::spawn();
+            std::thread::sleep(Duration::from_secs(2));
+            std::mem::forget(dog);
+            std::process::exit(0xC000_0409u32 as i32)
+        }
         Some("fatal") => fatal("a crash test at the start"),
         _ => panic!("a crash test"),
     }

@@ -2,6 +2,17 @@
 
 What changed in each version of PixelPerch, newest first: the notes of each release on GitHub. The app shows them in Settings, Data & about, What's new.
 
+# 0.1.0 (2027-01-01)
+
+The first build of Arc. It is made from PixelPerch 1.4.2 by Rover1218 (MIT licence).
+
+- **Look**: Arc's own glass with a bright edge, a blue accent you can change, and the Arc logo on the Start button
+- **Characters**: nine small scenes on the notch, some only in October, November and December
+- **Start** opens in the middle of the screen
+- **The top right corner** always belongs to the window below
+- **Crash reports**: written beside the program when it stops
+- No updates from the original project, and no Windows notifications yet
+
 # 1.4.2 (2026-12-28)
 
 **PixelPerch now has its own Start, Search and Alt+Tab.** All three are off at first: switch on what you like, and Windows' own come back with the same switch.
